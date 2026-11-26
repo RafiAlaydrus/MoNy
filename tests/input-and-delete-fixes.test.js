@@ -10,9 +10,9 @@ const notice = () => p.evaluate(() => { const t = document.getElementById('undo-
 const pick = sel => p.click(`${sel} + .category-picks .category-pick`);
 const dialogOpen = () => p.evaluate(() => !document.getElementById('app-dialog').classList.contains('hidden'));
 (async () => {
-  const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 390, height: 844 } }); p = await ctx.newPage(); p.setDefaultTimeout(4000);
+  const { server, base } = await require('./lib').serve(); const b = await chromium.launch(); const ctx = await b.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 844 } }); p = await ctx.newPage(); p.setDefaultTimeout(4000);
   p.on('pageerror', e => errs.push(e.message));
-  await p.goto('file://' + ROOT + '/index.html'); await p.waitForTimeout(1000);
+  await p.goto(base); await p.waitForTimeout(1000);
   await p.click('#onboarding-skip'); await p.click('#setup-income-btn'); await p.fill('#total-income-input', '3000'); await p.press('#total-income-input', 'Enter'); await p.waitForTimeout(300);
 
   // ---- 1 + 4: amount cap and messages
@@ -106,25 +106,25 @@ const dialogOpen = () => p.evaluate(() => !document.getElementById('app-dialog')
 
   // ---- 2: damaged journal
   await check('2: damaged pending-save note no longer blocks start-up', async () => {
-    const c2 = await b.newContext({ viewport: { width: 390, height: 844 } }); const q = await c2.newPage(); const pe = []; q.on('pageerror', e => pe.push(e.message));
+    const c2 = await b.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 844 } }); const q = await c2.newPage(); const pe = []; q.on('pageerror', e => pe.push(e.message));
     await q.addInitScript(() => { if (!localStorage.getItem('monthly-money-tracker-pending-write')) localStorage.setItem('monthly-money-tracker-pending-write', '{not json'); });
-    await q.goto('file://' + ROOT + '/index.html'); await q.waitForTimeout(1500);
+    await q.goto(base); await q.waitForTimeout(1500);
     const info = await q.evaluate(() => ({ loaded: !!document.getElementById('remaining-money') && !document.getElementById('app-loading'), blocked: !document.getElementById('session-blocker').classList.contains('hidden'), dialog: document.getElementById('app-dialog-title').textContent, aside: localStorage.getItem('monthly-money-tracker-pending-write-corrupt') !== null, journalGone: localStorage.getItem('monthly-money-tracker-pending-write') === null }));
     await c2.close(); return info.loaded && !info.blocked && info.aside && info.journalGone && /couldn't be recovered/.test(info.dialog) ? 'started; ' + info.dialog : JSON.stringify(info) + pe.join();
   });
   await check('2: a valid journal is still rolled back as before', async () => {
-    const c2 = await b.newContext(); const q = await c2.newPage();
+    const c2 = await b.newContext({ serviceWorkers: 'block' }); const q = await c2.newPage();
     await q.addInitScript(() => { if (!localStorage.getItem('monthly-money-tracker-pending-write')) { localStorage.setItem('monthly-money-tracker-pending-write', JSON.stringify([['monthly-money-tracker-priority-backup', null]])); localStorage.setItem('monthly-money-tracker-priority-backup', '[{"x":1}]'); } });
-    await q.goto('file://' + ROOT + '/index.html'); await q.waitForTimeout(1200);
+    await q.goto(base); await q.waitForTimeout(1200);
     const r = await q.evaluate(() => [localStorage.getItem('monthly-money-tracker-priority-backup'), localStorage.getItem('monthly-money-tracker-pending-write')]); await c2.close(); return r[0] === null && r[1] === null;
   });
 
   // ---- 10: midnight
   await check('10: date text refreshes at midnight without any tap', async () => {
-    const c2 = await b.newContext({ viewport: { width: 390, height: 844 } }); const q = await c2.newPage();
+    const c2 = await b.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 844 } }); const q = await c2.newPage();
     await q.clock.install({ time: new Date(2026, 10, 18, 23, 58, 0) });
     await q.addInitScript(() => localStorage.setItem('monthly-money-tracker-onboarding', JSON.stringify({ version: 1, status: 'skipped' })));
-    await q.goto('file://' + ROOT + '/index.html'); await q.waitForTimeout(500);
+    await q.goto(base); await q.waitForTimeout(500);
     await q.evaluate(() => { window.__refreshes = 0; const orig = window.refreshDateDriven; window.refreshDateDriven = function () { window.__refreshes++; return orig.apply(this, arguments); }; });
     await q.clock.runFor(60 * 1000); const before = await q.evaluate(() => window.__refreshes);
     await q.clock.runFor(3 * 60 * 1000); const after = await q.evaluate(() => window.__refreshes);
@@ -135,5 +135,5 @@ const dialogOpen = () => p.evaluate(() => !document.getElementById('app-dialog')
   for (const r of results) console.log(r[0].padEnd(5), r[1], r[2] ? '— ' + r[2] : '');
   console.log(`\n${results.filter(r => r[0] === 'PASS').length} pass, ${results.filter(r => r[0] === 'FAIL').length} fail; page errors: ${errs.length}`, errs.slice(0, 3));
   await b.close();
-  process.exit(results.some(r => r[0] === 'FAIL') ? 1 : 0);
+  server.close(); process.exit(results.some(r => r[0] === 'FAIL') ? 1 : 0);
 })();

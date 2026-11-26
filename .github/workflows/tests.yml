@@ -25,7 +25,7 @@ jobs:
 
       - name: Syntax check
         run: |
-          for f in *.js; do node --check "$f"; done
+          for f in *.js js/*.js; do node --check "$f"; done
 
       - name: Install test dependencies
         working-directory: tests

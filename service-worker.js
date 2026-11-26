@@ -11,7 +11,7 @@
    their browser never has a reason to look at the network again.
 ========================= */
 
-const CACHE_NAME = "mmt-v103";
+const CACHE_NAME = "mmt-v104";
 
 /* Everything needed to cold-start the app offline. "./" is listed separately
    from "./index.html" because that is the URL the browser actually requests
@@ -28,6 +28,16 @@ const ASSETS = [
   "./ui-helpers.js",
   "./session.js",
   "./app.js",
+  "./js/01-storage.js",
+  "./js/02-ui-core.js",
+  "./js/03-income-bills.js",
+  "./js/04-wallets.js",
+  "./js/05-spending.js",
+  "./js/06-home.js",
+  "./js/07-settings.js",
+  "./js/08-backup.js",
+  "./js/09-tabs-history.js",
+  "./js/10-lifecycle.js",
   "./pwa.js",
   "./manifest.json",
 ];

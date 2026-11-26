@@ -4,8 +4,15 @@ What changed in each release of MoNy. Newest first. Your saved data is never
 reset by an update: every release below keeps existing records exactly as they
 were, and `tests/upgrade-from-old-version.test.js` checks that on every change.
 
-## Unreleased
+## v1.53.8 — 26 Nov 2026
 
+- **Code reorganised, nothing changes for you.** The 8,000-line `app.js` is now
+  ten files in `js/`, in the order they run, joined and run as one script by a
+  small `app.js` loader. The app behaves exactly as before; this only makes the
+  code easier to work on. Existing data is untouched (checked by the upgrade
+  tests, with and without the offline service worker).
+- Opening `index.html` straight from disk (`file://`) no longer works, because
+  browsers will not let a page fetch local files. Use any static web server.
 - Stylesheet: removed 15 light-theme rules that changed nothing and 3 unused
   rules. Checked by comparing every computed style on every element across 90
   screens in both themes: identical.

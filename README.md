@@ -869,3 +869,33 @@ itself are stored on your device — nothing needs a live connection to work.
 No. Nothing leaves your device unless you tap **Export**. There's no cloud
 account, so a lost or wiped phone means lost data unless you exported a
 backup beforehand.
+
+---
+
+## For developers
+
+MoNy is plain HTML, CSS and JavaScript with no dependencies and no build step.
+Serve the folder with any static web server to run it (opening `index.html`
+straight from disk does not work: browsers will not let a page fetch local
+files).
+
+| Path | What it is |
+|---|---|
+| `index.html`, `style.css` | The whole interface and its styling |
+| `money.js` | The money formulas. Pure functions, shared with the tests |
+| `ui-helpers.js` | Shared motion and dialog behaviour |
+| `session.js` | Makes sure only one tab edits at a time, and shows load errors |
+| `app.js` | A small loader. It fetches the ten files in `js/` and runs them as one script |
+| `js/01-storage.js` … `js/10-lifecycle.js` | The app itself, in the order it runs: storage and month setup, screen basics, bills, wallets, spending, Home, settings, backups, tabs and History, then the walkthrough and live rollover |
+| `pwa.js`, `service-worker.js`, `manifest.json` | Installing the app and making it work offline |
+| `tests/` | Browser tests. See `tests/README.md` |
+| `CHANGELOG.md` | What changed in each release |
+
+**Every release must bump two things together:** the version shown at the
+bottom of Settings (`index.html`) and `CACHE_NAME` in `service-worker.js`.
+Without the second, existing installs never fetch the new files.
+
+**Saved data must survive every update.** Before changing how anything is
+stored, read the comment above `SCHEMA_VERSION` in `js/01-storage.js`, and run
+the upgrade test in `tests/`, which builds data with an old release and opens it
+with the current code.

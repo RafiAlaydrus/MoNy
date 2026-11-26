@@ -17,8 +17,8 @@ const modalOpen = async () => p.evaluate(() => [...document.querySelectorAll('.m
 const closeModals = async () => { for (let i = 0; i < 4; i++) { await p.keyboard.press('Escape'); await p.waitForTimeout(100); } };
 
 (async () => {
-  const b = await chromium.launch();
-  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, acceptDownloads: true });
+  const { server, base } = await require('./lib').serve(); const b = await chromium.launch();
+  const ctx = await b.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 844 }, acceptDownloads: true });
   p = await ctx.newPage();
   p.on('pageerror', e => errs.push('PAGEERROR: ' + e.message));
   p.on('console', m => { if (m.type() === 'error') errs.push('CONSOLE: ' + m.text()); });
@@ -33,7 +33,7 @@ const closeModals = async () => { for (let i = 0; i < 4; i++) { await p.keyboard
     }
     return origSel(sel, val, ...r);
   };
-  await p.goto('file://' + ROOT + '/index.html'); await p.waitForTimeout(1200);
+  await p.goto(base); await p.waitForTimeout(1200);
 
   await step('onboarding: skip', async () => { await p.click('#onboarding-skip'); await p.waitForTimeout(300); });
   await step('onboarding: replay tutorial and exit', async () => {
@@ -381,7 +381,7 @@ const closeModals = async () => { for (let i = 0; i < 4; i++) { await p.keyboard
     results.push(['INFO', 'corrupt copy preserved=' + corrupt, '']);
   });
   await step('stress: second tab (session lock)', async () => {
-    const p2 = await ctx.newPage(); await p2.goto('file://' + ROOT + '/index.html'); await p2.waitForTimeout(800);
+    const p2 = await ctx.newPage(); await p2.goto(base); await p2.waitForTimeout(800);
     results.push(['INFO', 'second tab shows lock/reload banner=' + await p2.isVisible('#session-reload').catch(() => false), '']); await p2.close();
   });
   await step('viewports: desktop and small phone have no horizontal overflow', async () => {
@@ -395,5 +395,5 @@ const closeModals = async () => { for (let i = 0; i < 4; i++) { await p.keyboard
   console.log(`\nTOTAL ${results.filter(r => r[0] === 'PASS').length} pass, ${w} warn, ${f} fail; page errors: ${errs.length}`);
   const uniq = [...new Set(errs)]; uniq.slice(0, 15).forEach(e => console.log('ERR', e.slice(0, 220)));
   await b.close();
-  process.exit(f ? 1 : 0);
+  server.close(); process.exit(f ? 1 : 0);
 })();
