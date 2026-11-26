@@ -177,7 +177,7 @@ still reached from the icons in the header, on any tab.
   forms offer, from a dedicated panel in Settings
 - Add priority bills with a category, tick them off as paid, swipe to
   delete, and **unlock** the list again if you change your mind
-- **"Copy Last Priority"** — reuse last month's bill list instead of
+- **"Copy last cycle's bills"** — reuse last month's bill list instead of
   retyping it
 - Unlimited named wallets — add, rename, close, set a budget, add money to
   one, take money out, or transfer between them
@@ -189,7 +189,7 @@ still reached from the icons in the header, on any tab.
   to you** (a repayment), so your income figure stays accurate
 - Warns you before an action would put you over budget, and offers ways to
   handle it
-- Swipe to delete on every list, with a 3-second undo — several deep, so a
+- Swipe to delete on every list, with a 5-second undo — up to 10 deep, so a
   run of mistakes can be walked back one at a time
 - Clean monochrome design with a colour-coded spending breakdown and a
   monthly trend chart
@@ -231,9 +231,9 @@ loan payments, whatever recurs.
 ### Add a bill
 
 1. Open the **Bills** tab.
-2. Fill in the three fields: **Bill name**, the **category** dropdown, and
-   **Amount**. You can also set an optional **Due date**.
-3. Tap **"Add Priority Bill"**.
+2. Fill in the three fields: **Bill name**, a **category** (tap one of the
+   buttons), and **Amount**. You can also set an optional **Due date**.
+3. Tap **"Add Bill"**.
 
 The bill appears in the list below, unchecked. Adding a bill does **not**
 deduct anything from your balance yet — only ticking it off does.
@@ -249,7 +249,7 @@ On **Home**, a **Due soon** card lists up to three unpaid bills due within a
 week (or already overdue), soonest first. **View all** opens the Bills tab.
 
 When a new cycle starts, a **recurring bill** with a due day lands on that day
-of the new cycle, and **"Copy Last Priority"** keeps each bill's due day too.
+of the new cycle, and **"Copy last cycle's bills"** keeps each bill's due day too.
 A due day of 31 falls on the last day of a shorter month, and goes back to
 the 31st in the next month that has one.
 
@@ -266,23 +266,23 @@ over budget, MoNy stops and asks how to handle it — see
   form above, which switches its button to **"Save changes"**. Edit the
   fields and tap **Save changes**, or tap **Cancel** to back out without
   saving.
-- **Swipe the row left** to delete it. A toast appears for 3 seconds with an
+- **Swipe the row left** to delete it. A toast appears for 5 seconds with an
   **Undo** button before the deletion is final.
 
 ### Lock the list for the month
 
-Once your bills are finalized, tap **"Save Priority"**. A confirmation
+Once your bills are finalized, tap **"Finish bill setup"**. A confirmation
 pop-up appears — tap **"Yes, Save"** to lock the list. While locked, a
-**"Locked"** badge shows next to the Priority heading and the form to add
+**"Bills locked"** badge shows next to the Priority heading and the form to add
 new bills is hidden.
 
-**To unlock it again, tap the "Locked" badge** and confirm. Your bills and
+**To unlock it again, tap the "Bills locked" badge** and confirm. Your bills and
 everything else in the month are untouched — you just get the form back. You
 can lock it again afterwards.
 
 ### Reuse last month's bills
 
-If your Priority list is empty and not locked, a **"Copy Last Priority"**
+If your Priority list is empty and not locked, a **"Copy last cycle's bills"**
 button appears below the list. Tap it to pull in the exact bill list from
 last month instead of retyping everything (paid ticks reset to unpaid).
 
@@ -344,7 +344,7 @@ today, or pick an earlier date to back-date it).
 
 1. In the wallet's section, tap **"Transfer"**.
 2. Enter a name and amount.
-3. Pick a destination — **"Main wallet"** or any other active wallet — and
+3. Pick a destination — **"Main balance"** or any other active wallet — and
    confirm.
 
 Both halves of a transfer are permanently linked: deleting either side
@@ -357,7 +357,7 @@ delete and re-enter instead.
 - **Tap** any row in the wallet's table to edit it (name, amount, date).
   Transfer rows and "Brought forward" rows can't be edited — see
   [Editing and deleting entries](#editing-and-deleting-entries).
-- **Swipe the row left** to delete it, with 3 seconds to undo.
+- **Swipe the row left** to delete it, with 5 seconds to undo.
 
 ### Rename or close a wallet
 
@@ -384,10 +384,10 @@ friend paying you back.
 ### Log a take (money spent)
 
 1. Open the **Spending** tab.
-2. Fill in **Name**, the **category** dropdown, and **Amount**.
+2. Fill in **Name**, a **category** (tap one of the buttons), and **Amount**.
 3. Optionally tap the **date field** and pick an earlier day if you're
    logging something from the past — leave it blank for today.
-4. Tap **"- Take"**.
+4. Tap **"Expense"**.
 
 If this would put you over your Remaining balance, MoNy stops and asks how
 to handle it — see [Overspending](#overspending).
@@ -396,7 +396,7 @@ to handle it — see [Overspending](#overspending).
 
 1. Fill in the same **Name**, **category**, and **Amount** fields (and
    optional date).
-2. Tap **"+ Add"**.
+2. Tap **"Money In"**.
 3. A pop-up asks **"Where's this from?"** with two options:
    - **New money** — genuinely new income (a gift, freelance pay, salary
      top-up). This raises your **Total Income**. If you'd rather log your
@@ -410,7 +410,7 @@ to handle it — see [Overspending](#overspending).
 
 - **Tap** a row in the Second choice table to edit it — the form switches to
   **"Save changes"**; tap **Cancel** to back out.
-- **Swipe the row left** to delete it, with 3 seconds to undo.
+- **Swipe the row left** to delete it, with 5 seconds to undo.
 
 ---
 
@@ -419,8 +419,8 @@ to handle it — see [Overspending](#overspending).
 Every bill and every Second choice entry gets a **category** — that's what
 the breakdown divides your spending by. MoNy starts you off with:
 
-- **Priority** (your bills) — Bills, Subscription, Others
-- **Second choice** (everyday spending) — Food / Drink, Transport, Others
+- **Bills** (your priority bills) — Bills, Subscription, Others
+- **Spending** (everyday spending, called Second choice below) — Food / Drink, Transport, Others
 
 You are not stuck with those. You can add your own, rename them, and remove
 the ones you don't use.
@@ -428,20 +428,21 @@ the ones you don't use.
 ### Open the category editor
 
 1. Tap the **Settings** icon (top-right of the header).
-2. Scroll to **"Category settings"** — it shows how many you have.
+2. Find **"Category settings"** under **Manage money** — it shows how many
+   you have.
 3. Tap **"Edit Categories"**.
 
-A panel opens with both lists, headed **Priority** and **Second choice** to
-match the sections they feed on the main screen. Tap **Done** (or outside the
+A panel opens with both lists, headed **Bills** and **Spending** to match
+the tabs they feed. Tap **Done** (or outside the
 panel) to close.
 
 ### Add a category
 
-1. In the panel, tap **"+ Add Priority Category"** or **"+ Add Second Choice
+1. In the panel, tap **"+ Add Bill Category"** or **"+ Add Spending
    Category"**, depending on which list you want it in.
 2. Type a name and tap **Add**.
 
-It appears in the list straight away and in the matching dropdown on the
+It appears in the list straight away and in the matching category buttons on the
 main screen. New categories are placed just above "Others", which always
 stays last.
 
@@ -464,7 +465,7 @@ either way.
 1. In the panel, tap the **✕** next to the category.
 2. Confirm.
 
-Removing takes it out of the dropdown but **does not change any entry
+Removing takes it out of the category buttons but **does not change any entry
 already filed under it** — those keep counting toward your totals exactly
 as before. If you actually wanted those entries moved somewhere else,
 **rename** the category instead of removing it. You can add a removed
@@ -479,17 +480,24 @@ category back at any time.
   MoNy tells you if you try.
 
 Each category gets its own colour on the chart, shown as a dot next to its
-name in the panel — so the editor doubles as a key for the chart. The colour
-follows the **name**, so it stays the same as you add and remove others
-around it.
+name in the panel — so the editor doubles as a key for the chart. There are
+twelve colours. Each wallet or category keeps the colour it was first given
+(it is saved with your settings), so adding or removing others never
+recolours it, and renaming one keeps its colour. Past twelve names, colours
+start to repeat; the labelled row under every segment still says which is
+which.
 
 ---
 
 ## Editing and deleting entries
 
 - **Tap** any bill, wallet transaction, or Second choice row to load it back
-  into the form and edit it. Saving overwrites that entry in place.
-- **Swipe left** on any row to delete it — you get a 3-second **undo** toast
+  into the form and edit it. Saving overwrites that entry in place. While an
+  entry is open for editing, a red **Delete** button appears next to Cancel —
+  the way to delete with a mouse, a keyboard or a screen reader.
+- **Keyboard:** Tab to a row, press **Enter** to edit it or **Delete** to
+  remove it (you are asked to confirm).
+- **Swipe left** on any row to delete it — you get a 5-second **undo** toast
   before the deletion is final.
 - A few things can't be edited or deleted individually because there's no
   single transaction behind them:
@@ -536,7 +544,7 @@ Every segment has its exact figure in the row beneath, which is what makes a
 small category readable — a RM 30 fuel line is a sliver in the bar but a
 full row in the list.
 
-To show or hide it: open **Settings** → toggle **"Show chart"**.
+To show or hide it: open **Settings** → toggle **"Show spending chart"**.
 
 There's also a monthly **trend chart** in History, comparing spending
 across your last several months — see [Month history](#month-history).
@@ -593,8 +601,8 @@ cycle has rolled over.
 
 ### Open History
 
-Tap the **history icon** in the top-left of the header (next to the
-Settings icon). Tap the **back arrow** in its header to return to the main
+Tap the **history icon** (the clock) in the top-right of the header, next to
+the search and Settings icons. Tap the **back arrow** in its header to return to the main
 tracker.
 
 Inside you'll find:
@@ -621,16 +629,23 @@ immediately — there's no separate "Save" button.
 
 | Setting | What it does |
 |---|---|
-| **Show chart** (toggle) | Shows or hides the spending breakdown |
+| **Monthly cycle** (toggle) | On by default. Turn off for one continuous ledger — see [Endless tracking](#endless-tracking) |
+| **Show spending chart** (toggle) | Shows or hides the spending breakdown |
+| **Appearance** (dropdown) | System, Dark or Light |
 | **Month starts** (dropdown) | Pick day 1–31 for when your budgeting cycle begins — see [Budget cycles](#budget-cycles-not-everyone-gets-paid-on-the-1st) |
 | **Carry balance forward** (toggle) | On by default — carries last month's leftover into the new one. Turn off to start every month at zero |
 | **Currency** (dropdown) | RM, $, S$, €, £, ¥, ₩, Rp |
 | **Sort order** (dropdown) | Oldest-first or newest-first in every transaction list |
 | **Budget limit** (number field) | Leave as "Off", or enter a figure to get warned once your Remaining balance drops below it |
 | **Wallets** (list) | Add, rename, or close wallets — see [Wallets](#wallets) |
-| **Category settings** (button) | Opens the category editor: add, rename, remove — see [Categories](#categories) |
-| **Export Data (JSON)** (button) | Downloads your full backup — see below |
-| **Import Data (JSON)** (button) | Restores from a backup file — see below |
+| **Edit Categories** (button) | Opens the category editor: add, rename, remove — see [Categories](#categories) |
+| **Recurring transactions** (button) | Bills, expenses and income added automatically at the start of every cycle |
+| **Restore browser recovery** (button) | Puts back the copy MoNy keeps automatically in this browser — see [Backing up](#backing-up-and-moving-your-data) |
+| **Protected from automatic clearing** (status) | Whether the browser has agreed not to clear MoNy's storage on its own — see [Backing up](#backing-up-and-moving-your-data) |
+| **Reset current month** (button) | Clears this month's income, bills, spending and balances after saving a recovery copy |
+| **Replay tutorial** (button) | Shows the walkthrough again; changes nothing |
+| **Export backup file** (button) | Downloads your full backup — see below |
+| **Import backup file** (button) | Restores from a backup file — see below |
 
 ---
 
@@ -642,10 +657,19 @@ worth backing it up now and then, and definitely before you get a new phone.
 ### Export a backup
 
 1. Open **Settings**.
-2. Tap **"Export Data (JSON)"**.
+2. Tap **"Export backup file"**.
 3. Your phone downloads (or offers to save/share) a single `.json` file
    containing everything — your current month, all history, and your
    settings.
+
+The file name carries the date and time (for example
+`money-tracker-2026-11-19-143005.json`), so two backups in one month never
+overwrite each other.
+
+**On an iPhone or iPad, with MoNy added to the home screen**, the file is
+offered through the share sheet instead — choose **Save to Files**, AirDrop,
+Mail or any other destination. If you close the share sheet without choosing
+one, MoNy says "Backup cancelled" and does **not** count it as a backup.
 
 If the file can't be created, MoNy says so and does not count it as a
 backup, so the monthly reminder keeps asking. Check that the file is really
@@ -657,13 +681,43 @@ it's the only copy outside of this device.
 ### Import a backup
 
 1. Open **Settings**.
-2. Tap **"Import Data (JSON)"** and choose a previously exported file.
-3. A confirmation pop-up appears — tap **"Replace"** to confirm.
+2. Tap **"Import backup file"** and choose a previously exported file.
+3. A preview shows what is in the file. Check it, then tap **"Replace
+   data"** to confirm.
+
+If the preview shows a **Heads-up** box, the file contains something
+unusual — for example a wallet below zero, or a transfer that is missing its
+other half. This is only a warning: you can still restore it, and nothing is
+blocked, but it is worth checking your records afterwards.
+
+A backup made by a *newer* version of MoNy than the one you are running is
+refused, with a message asking you to update first.
 
 **Importing replaces everything currently in the app** with what's in the
 file — your current month, history, and settings are all overwritten to
 match the file exactly. Only import a file you trust and genuinely mean to
 restore.
+
+### Protected storage
+
+Browsers are allowed to clear a site's stored data on their own when a device
+runs low on space. Once you have saved your first entry, MoNy asks the browser
+not to (at most once a day). **Settings → Device recovery → Protected from
+automatic clearing** shows the answer: *Protected*, *Not protected*, or *Not
+available* in browsers that cannot say. A refusal changes nothing about how
+MoNy works — it only means a regular backup matters more.
+
+### If MoNy finds saved data it cannot read
+
+If something stored on the device is damaged, MoNy starts with the rest and
+tells you. The unreadable text is never deleted: up to three of the latest
+copies are kept aside (under the same storage name with `-corrupt` or
+`-invalid` added), and Settings → Export still works. If some saved data is
+readable but in an unexpected shape, MoNy puts that part right in memory so
+the app can open, keeps the original aside, and shows a notice once.
+
+Data saved by a newer version of MoNy than the one running is never edited by
+the older one — MoNy asks you to reload to get the latest version instead.
 
 ### Moving to a new phone or browser
 
@@ -685,6 +739,11 @@ AirDrop, cloud storage), then import it on the new one.
 ---
 
 ## Tips and things worth knowing
+
+- **Limits on what you can type.** A single amount can be at most
+  999,999,999.99 and can have at most two decimal places. A date picked on an
+  entry must be within a year of today. When something is refused, a short
+  message at the bottom of the screen says why.
 
 - **Entries can be dated outside the current month.** If you back-date an
   entry to, say, last month, it still counts toward *this* month's totals —
@@ -773,14 +832,15 @@ show your data again. Still, export a backup before removing it if you're
 not sure.
 
 **I locked my Priority list by mistake.**
-Tap the **"Locked"** badge next to the Priority heading and confirm. Nothing
+Tap the **"Bills locked"** badge next to the Priority heading and confirm. Nothing
 else changes — you just get the add/edit form back.
 
 **I want to start the month over.**
-Double-tap the app's title at the top of the screen. This opens a hidden
-**"Reset Everything?"** confirmation. Confirming clears the *current
+Open **Settings** and tap **"Reset current month"** (double-tapping the app's
+title at the top of the screen does the same). A **"Reset current month?"**
+confirmation appears, and a recovery copy is saved first. Confirming clears the *current
 month's* data only (after backing up your bill list so you can reuse it
-with "Copy Last Priority"). Past months already in History are
+with "Copy last cycle's bills"). Past months already in History are
 unaffected.
 
 **If I rename a category, do my old months change?**
@@ -789,9 +849,9 @@ correct, but past months in History keep the name they were recorded with.
 No amount changes either way.
 
 **Is there a way to undo a delete?**
-Yes — every swipe-to-delete shows a 3-second **Undo** toast at the bottom of
-the screen. Only the most recent deletion can be undone; a second deletion
-replaces the undo slot.
+Yes — every delete shows a 5-second **Undo** toast at the bottom of the
+screen. Deletions stack up to 10 deep: tap **Undo** repeatedly to walk back
+one at a time. Once the toast fades, the deletions are final.
 
 **The app looks broken, frozen, or shows old data after an update.**
 This is almost always a caching issue, not lost data. Try a normal

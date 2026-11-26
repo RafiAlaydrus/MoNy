@@ -631,7 +631,7 @@
   <!-- ===================================================================
        MODALS
 
-       All nine live here at the end of <body>, outside both views, so they
+       All of them live here at the end of <body>, outside both views, so they
        overlay whichever view is visible. Each is `hidden` until opened.
 
        They size themselves against the --vv-top / --vv-height CSS variables
@@ -992,10 +992,8 @@
     </div>
   </div>
 
-  <!-- SAVE PRIORITY - confirms locking the bill list for the rest of the
-       month. Genuinely one-way: there is no unlock, and the secret reset is
-       the only escape. Hence the blunt wording and the .danger button on what
-       is nominally just a save. -->
+  <!-- FINISH BILL SETUP - confirms locking the bill list so it cannot be changed
+       by accident. The "Bills locked" badge unlocks it again. -->
   <!-- Serves both locking and unlocking. The heading, body and confirm label
        are rewritten by app.js for whichever direction it was opened in, so
        there is only one copy of this markup to keep in step. -->
@@ -1028,9 +1026,9 @@
   </div>
 
   <!-- UNDO TOAST - shared by every deletion in the app.
-       The deletion is only staged when it appears: the change is committed to
-       storage when the 5-second bar drains, or reverted if Undo is tapped.
-       There is a single slot, so only the most recent action is undoable. -->
+       A deletion is saved straight away; Undo puts the entry back. The toast
+       stays for 5 seconds, and up to 10 deletions stack, so Undo can be tapped
+       repeatedly to walk back one at a time. -->
   <div id="undo-toast" class="undo-toast hidden">
     <span id="undo-text">Bill deleted</span>
     <button id="undo-btn" aria-label="Undo last deletion">Undo</button>
