@@ -278,8 +278,6 @@ function appConfirm(message, { title = "Are you sure?", confirmLabel = "Confirm"
   return showAppDialog({ title, message, confirmLabel, cancelLabel: "Cancel" });
 }
 
-const now = new Date();
-
 /* Today as "YYYY-MM-DD". Built in LOCAL time - toISOString would give the
    previous day in negative-offset timezones and roll the cycle over early.
 

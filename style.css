@@ -86,7 +86,6 @@
   --scrim-strong:rgba(0, 0, 0, 0.78);
 }
 
-:root[data-theme="light"] body { background:var(--surface-page); color:var(--text-primary); }
 :root[data-theme="light"] .app,
 :root[data-theme="light"] #history-view { background:var(--surface-page); color:var(--text-primary); }
 :root[data-theme="light"] .card,
@@ -98,9 +97,7 @@
 :root[data-theme="light"] textarea,
 :root[data-theme="light"] .setting-select,
 :root[data-theme="light"] .setting-input { background:var(--surface-field); color:var(--text-primary); border-color:var(--border-strong); color-scheme:light; }
-:root[data-theme="light"] #tab-bar { background:var(--surface-bar); border-color:var(--border-subtle); }
 :root[data-theme="light"] .setting-btn-action { background:var(--surface-raised); color:var(--text-primary); }
-:root[data-theme="light"] .settings-group { background:var(--surface-card); border-color:var(--border-subtle); }
 
 /* Complete light palette. The app started dark-only, so a few individual
    components intentionally used explicit dark fills instead of tokens. Keep
@@ -143,15 +140,11 @@
 :root[data-theme="light"] .card,
 :root[data-theme="light"] .chart-container,
 :root[data-theme="light"] .history-row { background:none; }
-:root[data-theme="light"] #priority-list { background:var(--surface-card); }
-:root[data-theme="light"] .second-form,
-:root[data-theme="light"] .wallet-form { background:var(--surface-card); }
 :root[data-theme="light"] #priority-list li { background:var(--surface-card); border-color:var(--border-subtle); color:var(--text-primary); }
 :root[data-theme="light"] .second-form input,
 :root[data-theme="light"] .second-form select,
 :root[data-theme="light"] .wallet-card input,
 :root[data-theme="light"] .wallet-form input { background:var(--surface-card); border-color:var(--border-strong); color:var(--text-primary); }
-:root[data-theme="light"] .second-form select option { background:var(--surface-card); color:var(--text-primary); }
 :root[data-theme="light"] .second-form input::placeholder,
 :root[data-theme="light"] .second-form select:invalid,
 :root[data-theme="light"] .date-placeholder { color:var(--text-tertiary); }
@@ -160,26 +153,11 @@
 :root[data-theme="light"] thead,
 :root[data-theme="light"] .wallets-count { color:var(--text-tertiary); border-color:var(--border-subtle); }
 :root[data-theme="light"] tbody tr { border-color:var(--border-subtle); }
-:root[data-theme="light"] #take-money,
-:root[data-theme="light"] #save-priority,
-:root[data-theme="light"] .actions [data-role="take-btn"] { border-color:var(--border-strong); color:var(--text-secondary); }
-:root[data-theme="light"] .transfer-btn { border-color:var(--border-strong); color:var(--text-secondary); }
 :root[data-theme="light"] .transfer-btn:active { background:var(--surface-raised); }
 :root[data-theme="light"] .spend-bar-label,
 :root[data-theme="light"] .projection-line { color:var(--text-tertiary); }
-:root[data-theme="light"] .chart-head-value,
-:root[data-theme="light"] .legend-amount { color:var(--text-primary); }
-:root[data-theme="light"] .legend-item { color:var(--text-secondary); }
 :root[data-theme="light"] .legend-divide { border-color:var(--border-subtle); }
-:root[data-theme="light"] .chart-bar-empty { background:var(--border-subtle); }
 :root[data-theme="light"] .lock-badge { background:var(--surface-raised); border-color:var(--border-strong); color:var(--text-secondary); }
-:root[data-theme="light"] .transfer-dest-btn { background:var(--surface-raised); border-color:var(--border-subtle); color:var(--text-primary); }
-:root[data-theme="light"] .transfer-dest-sub,
-:root[data-theme="light"] .stat-label,
-:root[data-theme="light"] .stat-sub,
-:root[data-theme="light"] .history-sub,
-:root[data-theme="light"] .history-meta { color:var(--text-tertiary); }
-:root[data-theme="light"] .stat-value { color:var(--text-primary); }
 :root[data-theme="light"] .history-detail { border-color:var(--border-subtle); }
 :root[data-theme="light"] .history-delete { border-color:var(--border-strong); color:var(--text-tertiary); }
 :root[data-theme="light"] .history-delete:active { background:var(--surface-raised); }
@@ -189,7 +167,6 @@
 :root[data-theme="light"] .trend-empty { color:var(--text-secondary); }
 :root[data-theme="light"] .empty-state-rich { border-color:var(--border-strong); }
 :root[data-theme="light"] .settings-btn:active { background:var(--surface-raised); color:var(--text-primary); }
-:root[data-theme="light"] .toggle-slider { background:var(--border-strong); }
 :root[data-theme="light"] .toggle input:checked + .toggle-slider { background:var(--accent-fill); box-shadow:none; }
 :root[data-theme="light"] .toggle input:checked + .toggle-slider::before { background:#fff; }
 :root[data-theme="light"] .activity-search-controls select option { background:var(--surface-card); color:var(--text-primary); }
@@ -2467,15 +2444,6 @@ body.tutorial-active {
   gap: 0 6px;
 }
 
-/* The projected half is dimmer than the actual: it has not happened yet. */
-.projection-part.is-projected {
-  color: var(--text-tertiary);
-}
-
-.projection-sep {
-  color: var(--border-strong);
-}
-
 /* =========================
    INSIGHTS + ACTIVITY FINDER
 ========================= */
@@ -2812,7 +2780,7 @@ body.tutorial-active {
 .stat-label, .stat-sub, .transfer-dest-sub, .activity-result-meta,
 .activity-result-date, .activity-summary, .date-filter,
 .carried-row td, .wallets-empty, .wallets-empty-note,
-.chart-empty, .trend-empty, .empty-state, .projection-part.is-projected {
+.chart-empty, .trend-empty, .empty-state {
   color:var(--text-tertiary);
 }
 .wallets-empty-note { color:var(--text-tertiary) !important; }
