@@ -20,6 +20,6 @@ graphify-out/
 # Development-only files, kept locally but not published.
 AGENTS.md
 MoNy logo.png
-package.json
-package-lock.json
-test/
+/package.json
+/package-lock.json
+/test/

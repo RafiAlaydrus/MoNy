@@ -1,0 +1,98 @@
+# Changelog
+
+What changed in each release of MoNy. Newest first. Your saved data is never
+reset by an update: every release below keeps existing records exactly as they
+were, and `tests/upgrade-from-old-version.test.js` checks that on every change.
+
+## Unreleased
+
+- Stylesheet: removed 15 light-theme rules that changed nothing and 3 unused
+  rules. Checked by comparing every computed style on every element across 90
+  screens in both themes: identical.
+- README and code comments brought in line with the app.
+- Browser tests added to the repository (`tests/`), with a GitHub Actions
+  workflow that runs them.
+- This changelog.
+
+## v1.53.7 — 19 Nov 2026
+
+- **Backup file names** now include the date and time, so two backups in one
+  month never overwrite each other.
+- **iPhone and iPad:** with MoNy added to the home screen, a backup is offered
+  through the share sheet (Save to Files, AirDrop, Mail). Closing the sheet
+  without choosing is not counted as a backup.
+- **Backup preview** shows a *Heads-up* box for anything unusual (a wallet
+  below zero, a transfer missing its other half, totals that do not add up).
+  It only warns; restoring is never blocked.
+- **Unreadable data** is kept in up to three rotating copies instead of one
+  that the next problem overwrote.
+- Saved data that is readable but the wrong shape no longer stops the app from
+  opening; the original is kept aside and you are told once.
+- Stored data is labelled with a format version. Data saved by a newer version
+  is never edited by an older one.
+- The app asks the browser not to clear its storage on its own, and Settings
+  shows the answer.
+- Money is added up in whole cents, so a month spent to exactly zero shows
+  exactly zero. Nothing stored changed.
+
+## v1.53.6 — 19 Nov 2026
+
+- A single amount is limited to 999,999,999.99 and two decimal places; a date
+  must be within a year of today. Every refusal now says why.
+- **Delete** button while editing a bill, spending entry or wallet entry. Rows
+  can be focused with Tab: Enter edits, Delete removes (after a confirmation).
+- Deleting a past month from History asks first.
+- Chart colours: twelve instead of seven, and each wallet or category keeps its
+  colour when others are added or renamed.
+- Half-typed entries in other wallets survive a transfer.
+- Due and overdue wording refreshes at midnight without a tap.
+- A damaged "interrupted save" note no longer prevents the app from starting.
+- Wording fix on the empty Wallets tab.
+
+## v1.53.5 — 16 Nov 2026
+
+- Export is reliable and honest about failure: a backup that could not be
+  created is not counted, so the reminder keeps asking.
+
+## v1.53.4 — 16 Nov 2026
+
+- Fixed the start-day cycle length, days left, due days and recurring dates.
+
+## v1.53.3 — 16 Nov 2026
+
+- Keeps about one copy of History in the automatic snapshot instead of four or
+  five.
+
+## v1.53.2 — 16 Nov 2026
+
+- Recorded money counts as starting a month; carried balances are rounded.
+
+## v1.53.1 — 16 Nov 2026
+
+- A stuck month rollover no longer locks the app.
+
+## v1.53.0 — 15 Oct 2026
+
+- Redesign, phase 2: category tiles, grouped History, consistent corner radii.
+
+## v1.52.x — 15 Oct 2026
+
+- Redesign, phase 1: the *Quiet Ledger* look, floating tab bar, new Home and
+  Bills. Light mode fixes.
+
+## v1.51.0 — 15 Oct 2026
+
+- Safe-to-spend per day, bill due dates, and a card for unpaid bills from last
+  cycle.
+
+## v1.50.x — 29 Sep to 15 Oct 2026
+
+- Categories are picked from coloured buttons instead of a dropdown.
+- The page no longer scrolls behind open dialogs.
+- Safer error lock, currencies without cents, newest-first default.
+
+## Earlier
+
+Endless tracking mode, recurring transactions, the first-run tutorial,
+automatic updates, light theme, the activity finder, local recovery copies and
+the first public release. See the git history for the full list.

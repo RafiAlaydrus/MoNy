@@ -3,7 +3,7 @@
 
    Pure functions over one month's data. No DOM, no storage, no globals of
    its own. Loaded as a browser global by index.html and required directly
-   by test/money.test.mjs, so the app and its tests run the same formulas
+   by tests/money-math.test.js, so the app and its tests run the same formulas
    instead of two copies that can drift apart.
 
    The invariant every function below has to preserve:

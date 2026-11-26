@@ -1,0 +1,11 @@
+{
+  "name": "mony-tests",
+  "private": true,
+  "description": "Browser tests for MoNy. The app itself has no dependencies and no build step; nothing in this folder is needed to run it.",
+  "scripts": {
+    "test": "node run-all.js"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}

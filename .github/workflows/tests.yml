@@ -1,0 +1,40 @@
+name: Tests
+
+# Runs the browser tests in tests/ on every push and pull request.
+# The app itself has no build step; this only checks that a change keeps
+# working - above all that saved data survives an update.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The upgrade test builds the previous release from git history.
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Syntax check
+        run: |
+          for f in *.js; do node --check "$f"; done
+
+      - name: Install test dependencies
+        working-directory: tests
+        run: npm ci
+
+      - name: Install the browser
+        working-directory: tests
+        run: npx playwright install --with-deps chromium
+
+      - name: Run the tests
+        working-directory: tests
+        run: npm test
