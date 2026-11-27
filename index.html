@@ -218,7 +218,7 @@
               <button id="replay-tutorial-btn" class="setting-btn-action" type="button">Replay tutorial</button>
             </section>
             </div>
-            <div class="setting-version">v1.53.8</div>
+            <div class="setting-version">v1.53.9</div>
             <div class="modal-actions settings-modal-actions"><button id="close-settings" type="button">Done</button></div>
             </div>
           </div>
@@ -900,9 +900,10 @@
 
   <div id="restore-backup-modal" class="modal hidden">
     <div class="modal-card">
-      <h3>Restore latest backup?</h3>
+      <h3 id="restore-backup-title">Restore latest backup?</h3>
       <p id="restore-backup-text"></p>
       <div id="restore-backup-preview" class="data-preview"></div>
+      <button id="restore-switch-copy" class="text-button hidden" type="button">Use the earlier copy instead</button>
       <p id="restore-backup-error" class="modal-error hidden" role="alert"></p>
       <div class="modal-actions">
         <button id="cancel-restore-backup" type="button">Cancel</button>

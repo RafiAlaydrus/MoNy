@@ -18,6 +18,8 @@ const ENDLESS_ARCHIVE_KEY = "monthly-money-tracker-endless-archive";
 const SNAPSHOT_KEY = "monthly-money-tracker-latest-backup";
 const JOURNAL_KEY = "monthly-money-tracker-pending-write";
 const RECOVERY_KEY = "monthly-money-tracker-recovery-backup";
+// The recovery copy before that one, kept while there is room (see keepEarlierRecovery).
+const EARLIER_RECOVERY_KEY = "monthly-money-tracker-recovery-backup-2";
 const ONBOARDING_KEY = "monthly-money-tracker-onboarding";
 const ONBOARDING_TRIGGER_KEY = "monthly-money-tracker-onboarding-trigger";
 const STATE_KEYS = [STORAGE_KEY, SETTINGS_KEY, ARCHIVE_KEY, ENDLESS_ARCHIVE_KEY, BACKUP_PRIORITY_KEY];

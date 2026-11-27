@@ -96,6 +96,26 @@ function renderBackupStatus() {
 const restoreBackupModal = document.getElementById("restore-backup-modal");
 const restoreBackupError = document.getElementById("restore-backup-error");
 let pendingRestore = null;
+// The earlier recovery copy, if one is kept and it could be restored.
+function earlierRecoveryBackup() {
+  const copy = load(EARLIER_RECOVERY_KEY, null);
+  return copy && !validateImport(copy) && !partialRestoreProblem(copy) ? copy : null;
+}
+
+function showRestoreCopy(snapshot, earlier) {
+  pendingRestore = snapshot;
+  setDataControlError(restoreBackupError);
+  document.getElementById("restore-backup-title").textContent = earlier ? "Restore the earlier copy?" : "Restore latest backup?";
+  document.getElementById("restore-backup-text").textContent =
+    `Replace your current data with this local backup?${snapshot.partial === true ? " Your History is kept as it is." : ""} Your current data will be kept as the next recovery copy.${backupTimestamp(snapshot.savedAt, "Saved")}${snapshot.reason ? ` Made before ${snapshot.reason}.` : ""}`;
+  renderBackupPreview(document.getElementById("restore-backup-preview"), snapshot);
+  const switcher = document.getElementById("restore-switch-copy");
+  const other = earlier ? latestRecoveryBackup() : earlierRecoveryBackup();
+  switcher.classList.toggle("hidden", !other);
+  switcher.textContent = earlier ? "Use the latest copy instead" : "Use the earlier copy instead";
+  switcher.onclick = () => showRestoreCopy(other, !earlier);
+}
+
 document.getElementById("restore-backup-btn").addEventListener("click", () => {
   pendingRestore = null;
   setDataControlError(dataControlFeedback);
@@ -106,14 +126,17 @@ document.getElementById("restore-backup-btn").addEventListener("click", () => {
   }
   const problem = validateImport(snapshot) || partialRestoreProblem(snapshot);
   if (problem) {
-    setDataControlError(dataControlFeedback, `This local backup cannot be restored. ${problem}`);
+    // The latest copy cannot be used, but an earlier one may still be fine.
+    const earlier = earlierRecoveryBackup();
+    if (!earlier) {
+      setDataControlError(dataControlFeedback, `This local backup cannot be restored. ${problem}`);
+      return;
+    }
+    showRestoreCopy(earlier, true);
+    revealSurface(restoreBackupModal);
     return;
   }
-  pendingRestore = snapshot;
-  setDataControlError(restoreBackupError);
-  document.getElementById("restore-backup-text").textContent =
-    `Replace your current data with this local backup?${snapshot.partial === true ? " Your History is kept as it is." : ""} Your current data will be kept as the next recovery copy.${backupTimestamp(snapshot.savedAt, "Saved")}`;
-  renderBackupPreview(document.getElementById("restore-backup-preview"), snapshot);
+  showRestoreCopy(snapshot, false);
   revealSurface(restoreBackupModal);
 });
 document.getElementById("cancel-restore-backup").addEventListener("click", () => {
@@ -523,6 +546,17 @@ function bookNotesFor(d, wallets, scope, currency) {
 
 function bookNotes(backup) {
   const notes = [];
+  // A wallet sharing a category's name: the app refuses that when it is typed,
+  // because the chart adds the two together, but a backup file can carry it.
+  const fileSettings = backup.settings || {};
+  const categoryNames = new Set(["priority", "secondChoice"].flatMap(list =>
+    (fileSettings.categories && Array.isArray(fileSettings.categories[list]) ? fileSettings.categories[list] : DEFAULT_CATEGORIES[list])
+      .filter(name => typeof name === "string").map(name => name.trim().toLowerCase())));
+  (Array.isArray(fileSettings.wallets) ? fileSettings.wallets : []).forEach(w => {
+    if (w && !w.deleted && typeof w.name === "string" && categoryNames.has(w.name.trim().toLowerCase())) {
+      notes.push(`The wallet "${w.name}" has the same name as a category, so the chart adds the two together. Rename one of them after restoring.`);
+    }
+  });
   const currency = (backup.settings && backup.settings.currency) || cur();
   notes.push(...bookNotesFor(backup.data, backup.settings && backup.settings.wallets, "This month", currency));
   Object.keys(backup.archive || {}).forEach(key => {
@@ -594,8 +628,28 @@ function commitStoredChanges(changes, reason) {
       if (previousRecovery === null) localStorage.removeItem(RECOVERY_KEY);
       else localStorage.setItem(RECOVERY_KEY, previousRecovery);
     } catch (_) { /* the new copy holds the unchanged records, which is still safe */ }
+  } else {
+    keepEarlierRecovery(previousRecovery);
   }
   return result;
+}
+
+/* The recovery copy that was just replaced is kept as an EARLIER copy, so a
+   second import, restore or mode switch no longer wipes out the way back from
+   the first. It is only kept while storage has plenty of room: a full copy of
+   History is large, and space is what the next cycle needs to open. Written
+   only after the change itself has saved, so it can never make that fail. */
+const EARLIER_RECOVERY_MAX_RATIO = 0.6;
+function keepEarlierRecovery(raw) {
+  try {
+    if (raw === null) return;
+    const withIt = totalStorageBytes() - bytesOfKey(EARLIER_RECOVERY_KEY) + bytesOfString(raw);
+    if (withIt / STORAGE_LIMIT_BYTES > EARLIER_RECOVERY_MAX_RATIO) localStorage.removeItem(EARLIER_RECOVERY_KEY);
+    else localStorage.setItem(EARLIER_RECOVERY_KEY, raw);
+  } catch (_) {
+    try { localStorage.removeItem(EARLIER_RECOVERY_KEY); } catch (__) { /* nothing else to do */ }
+  }
+  storageUsageCache = null;
 }
 
 /* A partial copy (the automatic snapshot) carries no History. Restoring one

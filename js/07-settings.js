@@ -159,6 +159,9 @@ if (monthStartSelect) {
 
     renderMonthLabel();
     renderMonthStartNote();
+    // The days left, the daily line and the month rail all depend on where the
+    // cycle ends, which just moved. They used to keep the old end until reload.
+    calculateRemaining();
   });
 }
 

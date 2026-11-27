@@ -18,7 +18,7 @@ const dialogOpen = () => p.evaluate(() => !document.getElementById('app-dialog')
   // ---- 1 + 4: amount cap and messages
   await tab('spending');
   const tryExpense = async (amt, date) => { await p.fill('#sc-name', 'T' + amt); await pick('#sc-category'); await p.fill('#sc-amount', String(amt)); if (date !== undefined) await p.fill('#sc-date', date); const n0 = (await S()).secondChoice.length; await p.click('#take-money'); await p.waitForTimeout(300); return { added: (await S()).secondChoice.length > n0, note: await notice() }; };
-  await check('1: 1e300 rejected with a message', async () => { const r = await tryExpense('1e300'); return r.added === false && /too large/.test(r.note) ? r.note : false; });
+  await check('1: 1e300 rejected with a message', async () => { const r = await tryExpense('1e300'); return r.added === false && /plain number/.test(r.note) ? r.note : false; });
   await check('1: 1e15 rejected', async () => { const r = await tryExpense('1e15'); return !r.added; });
   await check('1: layout intact after the attempts', async () => (await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)) <= 1);
   await check('4: 1.239 rejected with a message', async () => { const r = await tryExpense('1.239'); return !r.added && /two decimal/.test(r.note) ? r.note : false; });

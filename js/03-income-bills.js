@@ -127,6 +127,11 @@ if (corruptKeys.length > 0) {
 function renderIncome() {
   const total = totalIncomeOf(data, allWallets());
   incomeDisplay.textContent = total !== null ? `${cur()} ${fmt(total)}` : `${cur()} 0`;
+  /* Below zero only when a debt was carried in (switching back from endless
+     tracking with an overspent balance). "Total income -100" read as if
+     income itself were negative, so the label says what the figure is. */
+  const label = incomeCard.querySelector("span");
+  if (label) label.textContent = total !== null && moneyCents(total) < 0 ? "Income after debt" : "Total income";
 }
 
 function startIncomeEdit() {

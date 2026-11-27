@@ -686,8 +686,8 @@ it's the only copy outside of this device.
    data"** to confirm.
 
 If the preview shows a **Heads-up** box, the file contains something
-unusual — for example a wallet below zero, or a transfer that is missing its
-other half. This is only a warning: you can still restore it, and nothing is
+unusual — for example a wallet below zero, a transfer that is missing its
+other half, or a wallet with the same name as a category. This is only a warning: you can still restore it, and nothing is
 blocked, but it is worth checking your records afterwards.
 
 A backup made by a *newer* version of MoNy than the one you are running is
@@ -697,6 +697,14 @@ refused, with a message asking you to update first.
 file — your current month, history, and settings are all overwritten to
 match the file exactly. Only import a file you trust and genuinely mean to
 restore.
+
+### Restore browser recovery
+
+MoNy saves a recovery copy of everything just before an import, a restore, a
+reset or a switch between monthly and endless tracking. **Settings → Restore
+browser recovery** puts it back. The copy from the time before that is kept
+too, while storage has room, so **Use the earlier copy instead** can undo two
+steps back.
 
 ### Protected storage
 
@@ -740,8 +748,9 @@ AirDrop, cloud storage), then import it on the new one.
 
 ## Tips and things worth knowing
 
-- **Limits on what you can type.** A single amount can be at most
-  999,999,999.99 and can have at most two decimal places. A date picked on an
+- **Limits on what you can type.** An amount must be a plain number (like
+  12.50). A single amount can be at most 999,999,999.99 and can have at most
+  two decimal places. A date picked on an
   entry must be within a year of today. When something is refused, a short
   message at the bottom of the screen says why.
 

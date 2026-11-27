@@ -4,6 +4,23 @@ What changed in each release of MoNy. Newest first. Your saved data is never
 reset by an update: every release below keeps existing records exactly as they
 were, and `tests/upgrade-from-old-version.test.js` checks that on every change.
 
+## v1.53.9 — 27 Nov 2026
+
+Found by running ten real-life test scenarios (now in `tests/scenario-*.test.js`).
+
+- **Fixed:** after changing "Month starts", Home kept showing the old cycle's
+  days left, daily amount and month rail until the app was reopened. It now
+  updates straight away.
+- Amount fields accept plain numbers only ("1e3" used to be read as 1000).
+- A balance below zero uses a real minus sign (−) everywhere, and a debt
+  carried in from endless tracking is labelled "Income after debt" instead of
+  "Total income −100".
+- **Two recovery copies:** the copy made before the previous import, restore,
+  reset or mode switch is kept as well, while storage has room (under 60%).
+  Restore browser recovery offers "Use the earlier copy instead".
+- The backup preview warns when a wallet has the same name as a category
+  (the chart would add them together). It still never blocks a restore.
+
 ## v1.53.8 — 26 Nov 2026
 
 - **Code reorganised, nothing changes for you.** The 8,000-line `app.js` is now

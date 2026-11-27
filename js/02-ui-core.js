@@ -447,9 +447,13 @@ function moneyValue(value) { return moneyCents(value) / 100; }
    can show. Storing 12.345 while displaying 12.35 let totals drift a cent at
    a time from what was on screen. Empty or unreadable input is NaN, which
    every isValidAmount check rejects. */
+/* A plain number: digits with an optional decimal point. "1e3" is a valid
+   JavaScript number (1000), but nobody means that when typing an amount. */
+const PLAIN_NUMBER_RE = /^-?(\d+\.?\d*|\.\d+)$/;
+
 function inputAmount(el) {
   const raw = String(el?.value ?? "").trim();
-  if (!raw) return NaN;
+  if (!raw || !PLAIN_NUMBER_RE.test(raw)) return NaN;
   const n = Number(raw);
   if (!Number.isFinite(n) || n > MAX_AMOUNT) return NaN;
   // More than two decimals is rejected, not silently rounded to something else.
@@ -463,7 +467,7 @@ function amountProblem(el, allowZero = false) {
   const raw = String(el?.value ?? "").trim();
   if (!raw) return "";
   const n = Number(raw);
-  if (!Number.isFinite(n)) return "That isn't a valid amount.";
+  if (!Number.isFinite(n) || !PLAIN_NUMBER_RE.test(raw)) return "Type the amount as a plain number, like 12.50.";
   if (n < 0 || (!allowZero && n === 0)) return allowZero ? "The amount can't be negative." : "The amount must be more than zero.";
   if (n > MAX_AMOUNT) return `The amount is too large. The most MoNy accepts is ${fmt(MAX_AMOUNT)}.`;
   if (Math.abs(n * 100 - Math.round(n * 100)) > 1e-6) return "Use at most two decimal places.";
@@ -490,7 +494,8 @@ const ZERO_DECIMAL_CURRENCIES = new Set(["¥", "₩", "Rp"]);
 function fmt(n, currency = cur()) {
   const value = moneyValue(n);
   const whole = ZERO_DECIMAL_CURRENCIES.has(currency) && Number.isInteger(value);
-  return value.toLocaleString("en", { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 });
+  // A real minus sign (−), the one the lists already use, not a hyphen.
+  return value.toLocaleString("en", { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 }).replace(/^-/, "\u2212");
 }
 
 // Rounds to a whole number, for compact summaries where cents would be noise
