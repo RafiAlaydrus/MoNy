@@ -1,4 +1,39 @@
 (function () {
+  /* "MOny UPDATED" NOTICE
+     Every update is announced. The running version is compared with the one
+     seen last time; if it changed, the notice shows and stays - across reloads
+     too - until OK is tapped. The automatic update also leaves a note just
+     before it reloads, which covers the first update after this was added,
+     when no "last seen" version exists yet. Runs before the service-worker
+     checks below so it works however the new version arrived. */
+  const SEEN_VERSION_KEY = "mony-seen-version";
+  const UNACKNOWLEDGED_KEY = "mony-update-unacknowledged";
+  const UPDATING_FROM_KEY = "mony-updating-from";
+  const currentVersion = (document.querySelector(".setting-version")?.textContent || "").trim();
+  (function announceUpdate() {
+    const updated = document.getElementById("updated-banner");
+    if (!updated || !currentVersion) return;
+    let seen = null, from = null, pending = null;
+    try {
+      seen = localStorage.getItem(SEEN_VERSION_KEY);
+      pending = localStorage.getItem(UNACKNOWLEDGED_KEY);
+      from = sessionStorage.getItem(UPDATING_FROM_KEY);
+      sessionStorage.removeItem(UPDATING_FROM_KEY);
+    } catch (_) { /* storage unavailable: nothing to compare */ }
+    const changed = (seen && seen !== currentVersion) || (from && from !== currentVersion);
+    try {
+      if (changed) localStorage.setItem(UNACKNOWLEDGED_KEY, currentVersion);
+      localStorage.setItem(SEEN_VERSION_KEY, currentVersion);
+    } catch (_) { /* the notice still shows for this launch */ }
+    if (!changed && pending !== currentVersion) return;
+    document.getElementById("updated-text").textContent = `You're now on ${currentVersion}. Your records are unchanged.`;
+    updated.classList.remove("hidden");
+    document.getElementById("updated-ok").addEventListener("click", () => {
+      updated.classList.add("hidden");
+      try { localStorage.removeItem(UNACKNOWLEDGED_KEY); } catch (_) { /* hidden for now anyway */ }
+    });
+  })();
+
   const banner = document.getElementById("update-banner");
   const message = banner.querySelector("span");
   const apply = document.getElementById("apply-update");
@@ -17,7 +52,13 @@
   let requested = false;
   let reloading = false;
   let controlled = Boolean(navigator.serviceWorker.controller);
-  const DAILY_UPDATE_CHECK_MS = 24 * 60 * 60 * 1000;
+  /* Checked whenever the app is opened or brought back, and every 15 minutes
+     while it is on screen. It used to be at most once a day, so an update could
+     go unnoticed until the next day. The gap below only stops a burst of
+     focus/visibility events from asking several times in the same minute;
+     each check is one small request for service-worker.js. */
+  const MIN_CHECK_GAP_MS = 60 * 1000;
+  const PERIODIC_CHECK_MS = 15 * 60 * 1000;
   const UPDATE_RETRY_MS = 30000;
   const LAST_UPDATE_CHECK_KEY = "mony-last-update-check";
   let lastCheck = readLastCheck();
@@ -77,6 +118,8 @@
     reloading = true;
     clearTimeout(activationTimer);
     clearTimeout(retryTimer);
+    // Lets the next load say "MoNy updated", even the first time.
+    try { sessionStorage.setItem(UPDATING_FROM_KEY, currentVersion); } catch (_) { /* the version comparison still works */ }
     location.reload();
   }
 
@@ -146,7 +189,7 @@
     changed();
   }
 
-  async function checkForUpdate(manual = false) {
+  async function checkForUpdate(manual = false, force = false) {
     if (!registration) return;
     // Asking for updates by hand brings a dismissed banner back.
     if (manual) bannerDismissed = false;
@@ -154,7 +197,8 @@
       offerUpdate(registration.waiting);
       return;
     }
-    if (!manual && Date.now() - lastCheck < DAILY_UPDATE_CHECK_MS) return;
+    if (!manual && !force && Date.now() - lastCheck < MIN_CHECK_GAP_MS) return;
+    const previousCheck = lastCheck;
     lastCheck = Date.now();
     if (manual && status) status.textContent = "Checking for updates…";
     if (check) check.disabled = true;
@@ -165,6 +209,9 @@
       else if (manual && status) status.textContent = registration.installing
         ? "Downloading the update…" : "You are using the latest version.";
     } catch {
+      // A check that could not reach the server does not count as a check:
+      // the next chance (coming back online, reopening) must try again.
+      lastCheck = previousCheck;
       if (manual && status) status.textContent = "Could not check for updates. Check your connection and try again.";
     } finally {
       if (check) check.disabled = false;
@@ -178,7 +225,7 @@
     applyAvailableUpdate();
   });
   window.addEventListener("online", () => {
-    checkForUpdate();
+    checkForUpdate(false, true);
     applyAvailableUpdate();
   });
   document.addEventListener("visibilitychange", () => {
@@ -187,18 +234,20 @@
       applyAvailableUpdate();
     }
   });
-  window.addEventListener("focus", applyAvailableUpdate);
+  window.addEventListener("focus", () => { checkForUpdate(); applyAvailableUpdate(); });
   document.addEventListener("input", applyAvailableUpdate);
   document.addEventListener("change", applyAvailableUpdate);
-  setInterval(() => checkForUpdate(), 60 * 60 * 1000);
+  setInterval(() => { if (document.visibilityState === "visible") checkForUpdate(); }, PERIODIC_CHECK_MS);
+  // iOS brings a home-screen app back from memory without a visibility event in some cases.
+  window.addEventListener("pageshow", () => { checkForUpdate(); applyAvailableUpdate(); });
   window.addEventListener("load", async () => {
     try {
       registration = await navigator.serviceWorker.register("./service-worker.js", { updateViaCache: "none" });
       if (registration.waiting && navigator.serviceWorker.controller) offerUpdate(registration.waiting);
       watchWorker(registration.installing);
       registration.addEventListener("updatefound", () => watchWorker(registration.installing));
-      await checkForUpdate();
-      if (status && !registration.waiting) status.textContent = "Updates install automatically each day.";
+      await checkForUpdate(false, true);
+      if (status && !registration.waiting) status.textContent = "Updates install automatically.";
     } catch {
       if (check) check.disabled = true;
       if (status) status.textContent = "Offline support is unavailable. Reopen the app when you are online.";

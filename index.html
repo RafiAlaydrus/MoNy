@@ -109,6 +109,16 @@
     <button id="dismiss-update" class="update-dismiss" type="button" aria-label="Dismiss update notification">Later</button>
   </div>
 
+  <!-- Shown after MoNy has updated itself, and kept until OK is tapped, so an
+       update is never silent. Filled in by pwa.js. -->
+  <div id="updated-banner" class="update-banner hidden" role="status" aria-live="polite">
+    <div>
+      <strong>MoNy updated</strong>
+      <span id="updated-text">You're on the latest version.</span>
+    </div>
+    <button id="updated-ok" type="button">OK</button>
+  </div>
+
   <div id="app-loading" class="app-loading" role="status" aria-label="Loading your money overview">
     <div class="loading-shell" aria-hidden="true">
       <span class="skeleton skeleton-title"></span>
@@ -218,7 +228,7 @@
               <button id="replay-tutorial-btn" class="setting-btn-action" type="button">Replay tutorial</button>
             </section>
             </div>
-            <div class="setting-version">v1.53.9</div>
+            <div class="setting-version">v1.53.10</div>
             <div class="modal-actions settings-modal-actions"><button id="close-settings" type="button">Done</button></div>
             </div>
           </div>

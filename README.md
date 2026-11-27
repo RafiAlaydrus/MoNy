@@ -862,6 +862,15 @@ Yes — every delete shows a 5-second **Undo** toast at the bottom of the
 screen. Deletions stack up to 10 deep: tap **Undo** repeatedly to walk back
 one at a time. Once the toast fades, the deletions are final.
 
+**How do updates arrive? Will I always know?**
+MoNy checks for a new version every time you open it or come back to it, and
+every 15 minutes while it is on screen. If you are not in the middle of an
+entry it installs the update by itself, then shows **"MoNy updated"** with the
+new version number until you tap **OK**. If you are typing an entry, it shows
+**"MoNy update ready"** and waits until the entry is saved or cleared (or tap
+**Update now**). Your records are never changed by an update. The version is
+also shown at the bottom of Settings.
+
 **The app looks broken, frozen, or shows old data after an update.**
 This is almost always a caching issue, not lost data. Try a normal
 pull-to-refresh first (drag down from the top of the list). If that

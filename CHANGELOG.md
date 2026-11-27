@@ -4,6 +4,17 @@ What changed in each release of MoNy. Newest first. Your saved data is never
 reset by an update: every release below keeps existing records exactly as they
 were, and `tests/upgrade-from-old-version.test.js` checks that on every change.
 
+## v1.53.10 — 27 Nov 2026
+
+- **Updates always reach you, and always say so.** MoNy now checks for a new
+  version every time it is opened or brought back, and every 15 minutes while
+  it is on screen (it used to check at most once a day). When it is safe it
+  installs by itself, then shows **"MoNy updated - You're now on v…"**, which
+  stays until you tap OK. If you are in the middle of an entry it shows
+  "MoNy update ready" and waits until the entry is saved or cleared.
+- **Fixed:** a check made while offline counted as done, so coming back online
+  did not look for the update again.
+
 ## v1.53.9 — 27 Nov 2026
 
 Found by running ten real-life test scenarios (now in `tests/scenario-*.test.js`).

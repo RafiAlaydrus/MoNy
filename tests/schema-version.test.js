@@ -25,7 +25,7 @@ const S = (p, k) => p.evaluate(k => JSON.parse(localStorage.getItem(k)), k);
   await check('newer data: NOTHING is written - every stored byte identical, even with an ended cycle', async () => {
     const seed = rich(); seed[KEY.settings].schemaVersion = 2; seed[KEY.data].cycleStart = '2025-01-01'; seed[KEY.data].cycleNext = '2025-02-01'; seed[KEY.data].month = '2025-1';
     const { ctx, p } = await openApp(b, base, { seed }); await p.waitForTimeout(800); const after = await grab(p);
-    const want = { ...Object.fromEntries(Object.entries(seed).map(([k, v]) => [k, JSON.stringify(v)])) }; const diffs = Object.keys(want).filter(k => after[k] !== want[k]); const extra = Object.keys(after).filter(k => !(k in want) && !/onboarding|mony-first-seen/.test(k));
+    const want = { ...Object.fromEntries(Object.entries(seed).map(([k, v]) => [k, JSON.stringify(v)])) }; const diffs = Object.keys(want).filter(k => after[k] !== want[k]); const extra = Object.keys(after).filter(k => !(k in want) && !/onboarding|^mony-/.test(k));
     await ctx.close(); return diffs.length === 0 && extra.length === 0 ? 'all records byte-identical; no rollover happened' : `FAILED: changed=${diffs} extra=${extra}`;
   });
   await check('newer data: Reload button is offered and nothing else is clickable', async () => { const seed = rich(); seed[KEY.settings].schemaVersion = 5; const { ctx, p } = await openApp(b, base, { seed }); const r = await p.evaluate(() => ({ reload: !!document.getElementById('session-reload'), inert: document.getElementById('app-view').inert })); await ctx.close(); return r.reload && r.inert; });
