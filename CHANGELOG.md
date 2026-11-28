@@ -4,6 +4,14 @@ What changed in each release of MoNy. Newest first. Your saved data is never
 reset by an update: every release below keeps existing records exactly as they
 were, and `tests/upgrade-from-old-version.test.js` checks that on every change.
 
+## v1.53.11 — 28 Nov 2026
+
+- The header reads as one block: the dates (or "Endless tracking") sit right
+  under "MoNy", a little smaller, instead of floating below it.
+- "Bills locked" is now a small rounded **Locked** pill with a lock icon, in
+  line with the Bills heading. Tap it to unlock, as before. The old tall
+  button's "x" looked like a delete button.
+
 ## v1.53.10 — 27 Nov 2026
 
 - **Updates always reach you, and always say so.** MoNy now checks for a new

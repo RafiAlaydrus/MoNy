@@ -147,7 +147,12 @@
     <!-- HEADER + SETTINGS -->
     <header>
       <div class="header-row">
-        <h1 id="secret-reset">MoNy</h1>
+        <!-- The name and the cycle line (dates, or "Endless tracking") are one
+             block, so the line reads as part of the title, not a stray caption. -->
+        <div class="brand">
+          <h1 id="secret-reset">MoNy</h1>
+          <p id="current-month"></p>
+        </div>
         <section class="settings-bar">
           <button id="activity-toggle" class="settings-btn" aria-label="Find activity">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -228,13 +233,12 @@
               <button id="replay-tutorial-btn" class="setting-btn-action" type="button">Replay tutorial</button>
             </section>
             </div>
-            <div class="setting-version">v1.53.10</div>
+            <div class="setting-version">v1.53.11</div>
             <div class="modal-actions settings-modal-actions"><button id="close-settings" type="button">Done</button></div>
             </div>
           </div>
         </section>
       </div>
-      <p id="current-month"></p>
     </header>
 
     <!-- TAB PANELS
@@ -445,7 +449,7 @@
         <!-- A button, not a label: it is the way back out of the lock. The
              lock exists to stop accidental edits, not to be permanent for the
              month - the only escape used to be the hidden full reset. -->
-        <button id="priority-lock-badge" class="lock-badge hidden" aria-label="Bills locked - tap to unlock">Bills locked</button>
+        <button id="priority-lock-badge" class="lock-badge hidden" aria-label="Bills locked - tap to unlock"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Locked</span></button>
       </div>
       <p id="bills-lock-note" class="section-note hidden">Prevents accidental changes. You can unlock them anytime.</p>
       <!-- "2 of 3 paid · RM 200.00 left". Kept in step by updateBillsProgress(). -->
