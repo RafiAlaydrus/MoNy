@@ -4,6 +4,14 @@ What changed in each release of MoNy. Newest first. Your saved data is never
 reset by an update: every release below keeps existing records exactly as they
 were, and `tests/upgrade-from-old-version.test.js` checks that on every change.
 
+## v1.53.12 — 28 Nov 2026
+
+- While a sheet is open (for example "Add to Bills" with the keyboard up),
+  dragging no longer slides the screen behind it around. Long lists inside a
+  sheet still scroll, and stop at their ends. Swiping a sheet down still
+  closes it, and a sideways drag in the field you are typing in still moves
+  the cursor.
+
 ## v1.53.11 — 28 Nov 2026
 
 - The header reads as one block: the dates (or "Endless tracking") sit right

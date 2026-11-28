@@ -113,5 +113,43 @@
     }).observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ["class"] });
   }
 
+  /* NO DRAGGING THE SCREEN BEHIND AN OPEN SHEET
+     Pinning the body (above) stops the page scrolling, but on iPhone, with the
+     keyboard up, a drag still slid the whole view around under a sheet such as
+     "Add to Bills". While a dialog or sheet is open, a drag only does anything
+     inside the TOP dialog, and only on a part of it that really has more to
+     scroll (a long list) - and that stops at its top and bottom edges instead
+     of passing the drag on. A sideways drag in the field being typed in is
+     left alone so moving the cursor still works. The guided tour scrolls the
+     page, so it is not affected. */
+  function layerOf(el) { return Number(el.style.getPropertyValue("--modal-layer")) || 9999; }
+  function canScroll(el, dy) {
+    const style = global.getComputedStyle(el);
+    if (!/(auto|scroll)/.test(style.overflowY) || el.scrollHeight <= el.clientHeight + 1) return false;
+    return dy > 0 ? el.scrollTop > 0 : el.scrollTop + el.clientHeight < el.scrollHeight - 1;
+  }
+  let touchStartX = 0;
+  let touchStartY = 0;
+  document.addEventListener("touchstart", event => {
+    if (event.touches.length !== 1) return;
+    touchStartX = event.touches[0].clientX;
+    touchStartY = event.touches[0].clientY;
+  }, { passive: true, capture: true });
+  document.addEventListener("touchmove", event => {
+    const open = openDialogs();
+    if (!open.length || event.touches.length !== 1) return;
+    const target = event.target instanceof Element ? event.target : null;
+    const dx = event.touches[0].clientX - touchStartX;
+    const dy = event.touches[0].clientY - touchStartY;
+    if (target && target === document.activeElement && target.matches("input, textarea") &&
+        (target.tagName === "TEXTAREA" || Math.abs(dx) > Math.abs(dy))) return;
+    const top = open.sort((a, b) => layerOf(b) - layerOf(a))[0];
+    for (let el = target; el && top.contains(el); el = el.parentElement) {
+      if (canScroll(el, dy)) return;
+      if (el === top) break;
+    }
+    if (event.cancelable) event.preventDefault();
+  }, { passive: false, capture: true });
+
   global.MoNyUI = { prefersReducedMotion, playTransient, revealSurface, concealSurface, updateScrollLock };
 })(window);
