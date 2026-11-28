@@ -779,7 +779,9 @@ header p {
 }
 
 /* The app's name with the cycle line tucked right under it, as one block. */
-#app-view header { margin-bottom: 20px; }
+/* The extra top padding keeps the name and the search/settings icons clear of
+   the soft fade iOS draws under the status bar when the app is installed. */
+#app-view header { margin-bottom: 20px; padding-top: 14px; }
 .brand { display: flex; flex-direction: column; min-width: 0; }
 .brand h1 { line-height: 1; }
 .brand #current-month { margin: 3px 0 0; font-size: 13px; letter-spacing: .01em; }

@@ -125,7 +125,7 @@
   function layerOf(el) { return Number(el.style.getPropertyValue("--modal-layer")) || 9999; }
   function canScroll(el, dy) {
     const style = global.getComputedStyle(el);
-    if (!/(auto|scroll)/.test(style.overflowY) || el.scrollHeight <= el.clientHeight + 1) return false;
+    if (!/(auto|scroll)/.test(style.overflowY) || el.scrollHeight <= el.clientHeight + 3) return false; // a pixel or two of overflow is not a list
     return dy > 0 ? el.scrollTop > 0 : el.scrollTop + el.clientHeight < el.scrollHeight - 1;
   }
   let touchStartX = 0;

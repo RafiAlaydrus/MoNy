@@ -4,6 +4,13 @@ What changed in each release of MoNy. Newest first. Your saved data is never
 reset by an update: every release below keeps existing records exactly as they
 were, and `tests/upgrade-from-old-version.test.js` checks that on every change.
 
+## v1.53.13 — 28 Nov 2026
+
+- The MoNy name, the search icon and the settings icon sit a little lower, so
+  the soft fade iOS draws under the status bar no longer blurs them.
+- A sheet with only a pixel or two of extra height is no longer treated as
+  scrollable.
+
 ## v1.53.12 — 28 Nov 2026
 
 - While a sheet is open (for example "Add to Bills" with the keyboard up),
