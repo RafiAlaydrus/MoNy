@@ -3126,5 +3126,14 @@ body.scroll-locked {
 .period-choice small { font-size: 12px; line-height: 1.4; color: var(--text-tertiary); }
 .period-field { display: flex; flex-direction: column; gap: 4px; margin: 0 0 12px; font-size: 13px; color: var(--text-secondary); }
 .period-field .setting-select { width: 100%; max-width: none; min-height: 44px; font-size: 14px; }
-.period-field input[type="date"] { min-height: 44px; color: var(--text-primary); }
+/* iOS gives a date field its own intrinsic width and ignores width:100%, which
+   pushed the box past the edge of the sheet. Drop its native look and pin it. */
+.period-field input[type="date"] {
+  -webkit-appearance: none; appearance: none;
+  display: block; box-sizing: border-box; width: 100%; min-width: 0; max-width: 100%;
+  min-height: 44px; margin: 0; color: var(--text-primary);
+  text-align: left; background: var(--surface-field);
+}
+.period-field input[type="date"]::-webkit-date-and-time-value { text-align: left; min-height: 1.2em; }
+.period-field input[type="date"]::-webkit-datetime-edit { padding: 0; }
 #custom-period-row .setting-note { margin-bottom: 0; }

@@ -4,6 +4,10 @@ What changed in each release of MoNy. Newest first. Your saved data is never
 reset by an update: every release below keeps existing records exactly as they
 were, and `tests/upgrade-from-old-version.test.js` checks that on every change.
 
+## v1.54.1 — 29 Nov 2026
+
+- The "Last day" date box in the custom period sheet no longer sticks out past the edge of the sheet on iPhone.
+
 ## v1.54.0 — 29 Nov 2026
 
 - **Custom period**, a third way to track besides Monthly and Endless. In
