@@ -187,8 +187,12 @@
             <div class="settings-groups">
             <section class="settings-group" aria-labelledby="settings-budget-title">
               <h4 id="settings-budget-title">Budget &amp; cycle</h4>
-              <div class="setting-row"><span>Monthly cycle</span><label class="toggle"><input type="checkbox" id="cycle-enabled-toggle" aria-label="Monthly cycle" /><span class="toggle-slider"></span></label></div>
-              <p class="setting-note">Turn off for one continuous ledger without monthly rollover or statements.</p>
+              <div id="tracking-mode-row" class="setting-row"><span>Tracking</span><select id="tracking-mode-select" class="setting-select" aria-label="Tracking"><option value="monthly">Monthly</option><option value="custom">Custom period</option><option value="endless">Endless</option></select></div>
+              <p id="tracking-mode-note" class="setting-note"></p>
+              <div id="custom-period-row" class="hidden">
+                <p id="custom-period-note" class="setting-note"></p>
+                <button id="edit-period-btn" class="setting-btn-action" type="button">Change period</button>
+              </div>
               <div id="monthly-start-row" class="setting-row"><span>Month starts</span><select id="month-start-select" class="setting-select"></select></div>
               <p id="month-start-note" class="setting-note hidden"></p>
               <div id="carry-over-row" class="setting-row"><span>Carry balance forward</span><label class="toggle"><input type="checkbox" id="carry-over-toggle" /><span class="toggle-slider"></span></label></div>
@@ -233,7 +237,7 @@
               <button id="replay-tutorial-btn" class="setting-btn-action" type="button">Replay tutorial</button>
             </section>
             </div>
-            <div class="setting-version">v1.53.13</div>
+            <div class="setting-version">v1.54.0</div>
             <div class="modal-actions settings-modal-actions"><button id="close-settings" type="button">Done</button></div>
             </div>
           </div>
@@ -409,6 +413,17 @@
       <div class="backup-reminder-actions">
         <button id="rollover-retry" class="primary" type="button">Try again</button>
         <button id="rollover-export" type="button">Export backup</button>
+      </div>
+    </section>
+
+    <!-- A custom period that ended on "Ask me": the next one has started and is
+         waiting for its dates. Shown by renderPeriodPrompt(). -->
+    <section id="period-prompt" class="backup-reminder hidden" aria-labelledby="period-prompt-title">
+      <span class="section-eyebrow">Custom period</span>
+      <h2 id="period-prompt-title">Choose your next dates</h2>
+      <p id="period-prompt-text"></p>
+      <div class="backup-reminder-actions">
+        <button id="period-prompt-choose" class="primary" type="button">Choose dates</button>
       </div>
     </section>
 
@@ -728,6 +743,34 @@
       <div class="modal-actions">
         <button id="cancel-cycle-mode" type="button">Cancel</button>
         <button id="confirm-cycle-mode" type="button">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CUSTOM PERIOD - starting one (from Monthly or Endless) or changing the
+       one on screen. The start choice only shows when starting. -->
+  <div id="period-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="period-title">
+    <div class="modal-card">
+      <h3 id="period-title">Custom period</h3>
+      <div id="period-start-choice" class="period-choices" role="radiogroup" aria-label="When it starts">
+        <label class="period-choice"><input type="radio" name="period-start" value="today" checked /><span><strong>Start today</strong><small id="period-today-note"></small></span></label>
+        <label class="period-choice"><input type="radio" name="period-start" value="keep" /><span><strong id="period-keep-title">Keep current start</strong><small id="period-keep-note"></small></span></label>
+      </div>
+      <p id="period-start-fixed" class="modal-hint hidden"></p>
+      <label class="period-field" for="period-end"><span>Last day</span><input type="date" id="period-end" class="modal-input" /></label>
+      <label class="period-field" for="period-after"><span>When it ends</span>
+        <select id="period-after" class="setting-select">
+          <option value="repeat">Start the same length again</option>
+          <option value="monthly">Go back to monthly</option>
+          <option value="endless">Switch to endless</option>
+          <option value="ask">Ask me</option>
+        </select>
+      </label>
+      <p id="period-summary" class="modal-hint"></p>
+      <p id="period-error" class="modal-error hidden" role="alert"></p>
+      <div class="modal-actions">
+        <button id="cancel-period" type="button">Cancel</button>
+        <button id="confirm-period" type="button">Start period</button>
       </div>
     </div>
   </div>

@@ -3115,3 +3115,16 @@ body.scroll-locked {
 .preview-notes { margin-top: 12px; padding: 10px 12px; border-left: 3px solid var(--semantic-out); background: var(--surface-field); border-radius: 0 var(--radius-control) var(--radius-control) 0; font-size: 13px; }
 .preview-notes p { margin: 4px 0 6px; color: var(--text-secondary); }
 .preview-notes ul { margin: 0; padding-left: 18px; color: var(--text-secondary); }
+
+/* Custom period sheet: two start choices as tappable cards, then the fields. */
+.period-choices { display: grid; gap: 8px; margin: 4px 0 14px; }
+.period-choice { display: flex; align-items: flex-start; gap: 10px; padding: 12px; min-height: 44px; border: 1px solid var(--border-subtle); border-radius: var(--radius-control); background: var(--surface-field); cursor: pointer; }
+.period-choice:has(input:checked) { border-color: var(--accent); }
+.period-choice input { margin: 2px 0 0; accent-color: var(--accent); flex-shrink: 0; }
+.period-choice span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.period-choice strong { font-size: 14px; font-weight: 650; color: var(--text-primary); }
+.period-choice small { font-size: 12px; line-height: 1.4; color: var(--text-tertiary); }
+.period-field { display: flex; flex-direction: column; gap: 4px; margin: 0 0 12px; font-size: 13px; color: var(--text-secondary); }
+.period-field .setting-select { width: 100%; max-width: none; min-height: 44px; font-size: 14px; }
+.period-field input[type="date"] { min-height: 44px; color: var(--text-primary); }
+#custom-period-row .setting-note { margin-bottom: 0; }

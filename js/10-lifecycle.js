@@ -438,10 +438,12 @@ const cancelArchiveDeleteBtn = document.getElementById("cancel-archive-delete");
 
 deleteArchiveBtn.addEventListener("click", () => {
   const n = Object.keys(archive).length;
-  const endlessCount = endlessArchive.length;
+  const customCount = endlessArchive.filter(entry => entry && entry.kind === "period").length;
+  const endlessCount = endlessArchive.length - customCount;
   const size = fmtBytes(bytesOfKey(ARCHIVE_KEY) + bytesOfKey(ENDLESS_ARCHIVE_KEY));
+  const customText = customCount ? `, ${customCount === 1 ? "1 custom period" : `${customCount} custom periods`}` : "";
   archiveModalText.textContent =
-    `This will erase ${n === 1 ? "1 archived month" : `${n} archived months`} and ${endlessCount === 1 ? "1 endless period" : `${endlessCount} endless periods`} (${size}). This action cannot be undone.`;
+    `This will erase ${n === 1 ? "1 archived month" : `${n} archived months`}${customText} and ${endlessCount === 1 ? "1 endless period" : `${endlessCount} endless periods`} (${size}). This action cannot be undone.`;
   revealSurface(archiveModal);
 });
 
@@ -503,7 +505,9 @@ function openResetMonth(source = "settings") {
   confirmResetBtn.textContent = settings.cycleEnabled === false ? "Reset tracking" : "Reset month";
   document.getElementById("reset-modal-text").textContent = settings.cycleEnabled === false
     ? "Clear all income, bills, spending, and wallet balances in the current endless ledger? Archived records and settings stay. A recovery copy is saved first."
-    : `Clear income, bills, spending, and wallet balances for ${monthLabel(data.month)}? Your settings, archived months, and cycle dates stay. A recovery copy is saved first.`;
+    : customPeriodActive()
+      ? "Clear income, bills, spending, and wallet balances for this period? Your settings, History, and period dates stay. A recovery copy is saved first."
+      : `Clear income, bills, spending, and wallet balances for ${monthLabel(data.month)}? Your settings, archived months, and cycle dates stay. A recovery copy is saved first.`;
   revealSurface(resetModal);
 }
 /* Mobile Safari does not reliably emit dblclick for a heading. Detect two
@@ -777,7 +781,10 @@ function checkCycleRollover() {
   };
   if (!wasBlocked) clearForNewCycle();
 
-  const closedLabel = monthLabel(data.month);
+  const closedPeriod = customPeriodActive();
+  const closedLabel = closedPeriod
+    ? cycleLabel(data.cycleStart, addDaysYmd(data.cycleNext, -1))
+    : monthLabel(data.month);
   if (!performRollover(today)) {
     // Said once; afterwards the Home card carries the message.
     if (rolloverBlocked && !wasBlocked) appAlert(rolloverBlocked.message, "Couldn't start the new cycle");
@@ -805,7 +812,10 @@ function checkCycleRollover() {
   // visible. Re-resolve that real element without changing tutorial status.
   if (tutorialSession) navigateTutorialStep(tutorialSession.step);
 
-  showNotice(`${closedLabel} closed - new month started`);
+  renderCycleModeUI();
+  if (!closedPeriod) showNotice(`${closedLabel} closed - new month started`);
+  else showNotice(`${closedLabel} saved to History - ${settings.cycleEnabled === false ? "endless tracking started"
+    : !customPeriodActive() ? "new month started" : data.cycleNext ? "new period started" : "choose your next dates"}`);
   return true;
   } finally { checkingCycle = false; }
 }
@@ -832,11 +842,28 @@ function scheduleMidnightRefresh() {
 }
 scheduleMidnightRefresh();
 
+/* A custom period's later months get their recurring entries when each month
+   begins. Checked whenever the app comes back, like the rollover. */
+function checkRecurringSlots() {
+  if (!customPeriodActive() || !storageIsCurrent() || !data || rolloverBlocked) return false;
+  const next = JSON.parse(JSON.stringify(data));
+  const applied = applyDueRecurringSlots(next, todayString());
+  if (next.recurringSlots === data.recurringSlots) return false;
+  const result = commitStateChanges({ [STORAGE_KEY]: next });
+  if (!result.ok) return false;
+  restoreInPlace(data, next);
+  if (applied) {
+    renderPriority(); renderSecondChoice(); calculateRemaining();
+    showNotice("This month's recurring entries were added");
+  }
+  return applied;
+}
+const comeBack = () => { if (!checkCycleRollover()) { checkRecurringSlots(); refreshDateDriven(); } };
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible" && !checkCycleRollover()) refreshDateDriven();
+  if (document.visibilityState === "visible") comeBack();
 });
-window.addEventListener("pageshow", () => { if (!checkCycleRollover()) refreshDateDriven(); });
-window.addEventListener("focus", () => { if (!checkCycleRollover()) refreshDateDriven(); });
+window.addEventListener("pageshow", comeBack);
+window.addEventListener("focus", comeBack);
 
 // Check before an action, not only on foreground: midnight can arrive while
 // the app is being used. The triggering action is stopped so it cannot land
@@ -848,7 +875,7 @@ window.addEventListener("focus", () => { if (!checkCycleRollover()) refreshDateD
     if (!storageIsCurrent()) {
       event.preventDefault(); event.stopImmediatePropagation(); return;
     }
-    if (settings.cycleEnabled === false || todayString() < data.cycleNext) return;
+    if (settings.cycleEnabled === false || !data.cycleNext || todayString() < data.cycleNext) return;
 
     if (rolloverBlocked) {
       /* The rollover already failed. Retrying on every event re-raised the
@@ -857,7 +884,7 @@ window.addEventListener("focus", () => { if (!checkCycleRollover()) refreshDateD
          the start day, which would quietly reopen the ended cycle - and leave
          dialogs, Settings, History and Export working, so the user can free
          space or take a backup. The Home card retries on request. */
-      const frozen = target.closest?.(".tab-panel, #monthly-start-row") &&
+      const frozen = target.closest?.(".tab-panel, #monthly-start-row, #custom-period-row, #tracking-mode-row") &&
         !target.closest("#backup-reminder, #rollover-blocked");
       if (frozen) {
         event.preventDefault(); event.stopImmediatePropagation();

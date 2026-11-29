@@ -32,6 +32,8 @@ const hadMoNyStorageAtBoot = Array.from({ length: localStorage.length }, (_, ind
   .some(key => key && key.startsWith("monthly-money-tracker") &&
     key !== ONBOARDING_KEY && key !== ONBOARDING_TRIGGER_KEY);
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+// What a custom period does when it ends (see CUSTOM PERIODS below).
+const PERIOD_AFTER_END = ["repeat", "monthly", "endless", "ask"];
 let storageConflict = false;
 let moneyBatch = false;
 /* Set when a rollover could not finish ({ message }), null otherwise. Declared
@@ -410,6 +412,15 @@ function repairSettingsShape(s) {
   if (s.budgetLimit !== undefined && s.budgetLimit !== null && !(s.budgetLimit !== "" && Number.isFinite(Number(s.budgetLimit)) && Number(s.budgetLimit) > 0)) {
     s.budgetLimit = null; changed = true;
   }
+  /* A custom period that cannot be read becomes an "ask me" period with no end
+     date: nothing closes by surprise, and Home asks for the dates. */
+  if (s.customPeriod !== undefined) {
+    if (!isRecord(s.customPeriod) || s.cycleEnabled === false) { delete s.customPeriod; changed = true; }
+    else {
+      if (!PERIOD_AFTER_END.includes(s.customPeriod.afterEnd)) { s.customPeriod.afterEnd = "ask"; changed = true; }
+      if (s.customPeriod.end !== null && !isValidYmd(s.customPeriod.end)) { s.customPeriod.end = null; changed = true; }
+    }
+  }
   if (changed) noteRepair(SETTINGS_KEY);
   return s;
 }
@@ -463,8 +474,15 @@ function usableEndlessEntry(entry) {
    nothing about it changes, it is only labelled. Data labelled NEWER than this
    code understands is never opened for editing - an older app rewriting a newer
    app's records is how data gets lost - and the app asks for a reload to fetch
-   the current version instead. */
-const SCHEMA_VERSION = 1;
+   the current version instead.
+
+   2 (v1.54.0): custom periods. A month record's cycleNext can now be a date
+   the user chose rather than the next start day, and an "ask me" period has
+   no cycleNext at all. An older app would treat such a period as a month -
+   rolling it into the monthly History, or moving its end when the start day
+   changes - so it must not open this data. Nothing stored is rewritten: a
+   version 1 record means exactly the same thing in version 2. */
+const SCHEMA_VERSION = 2;
 
 let settings = loadRecord(SETTINGS_KEY, null) || {
   showChart: true,
@@ -729,6 +747,11 @@ if (data && !data.cycleStart) {
   saveData();
 }
 
+/* Finished endless and custom periods. Loaded before the startup rollover
+   below, because closing a custom period adds to it. */
+let endlessArchive = load(ENDLESS_ARCHIVE_KEY, []);
+if (!Array.isArray(endlessArchive)) endlessArchive = [];
+
 if (!data) {
   data = freshMonthData();
   /* Persist immediately rather than waiting for the first edit.
@@ -761,7 +784,8 @@ function blockRollover(message) {
  * nodes already exist, and swapping the object out from under them would
  * leave them writing into a month that is no longer on screen. */
 function performRollover(today) {
-  if (settings.cycleEnabled === false || !storageIsCurrent() || today < data.cycleNext) return false;
+  if (settings.cycleEnabled === false || !storageIsCurrent() || !data.cycleNext || today < data.cycleNext) return false;
+  if (customPeriodActive()) return closeCustomPeriod(today);
   if (!isValidYmd(data.cycleStart) || !isValidYmd(data.cycleNext) || data.cycleNext <= data.cycleStart) {
     return blockRollover("This cycle has invalid dates, so it was not closed. Export a backup before correcting it.");
   }
@@ -830,6 +854,174 @@ function performRollover(today) {
   return true;
 }
 
+/* =========================
+   CUSTOM PERIODS
+========================= */
+
+/* A custom period is a cycle whose end the user picked: the month record keeps
+   cycleStart, and cycleNext is the day after the chosen last day. Every cycle
+   feature (days left, the daily line, carry-forward, bill templates, the
+   rollover itself) therefore works unchanged. What is different lives in
+   settings.customPeriod: { end, afterEnd }, plus `notice` when Home has
+   something to say about how the last one ended.
+
+   An "ask me" period that has not been given dates yet has end: null and NO
+   cycleNext - it runs until the user chooses, and nothing closes it.
+
+   A finished period goes into the same list as endless periods, marked
+   kind: "period", so it can never collide with a month's History key. */
+
+function customPeriodActive() {
+  return settings.cycleEnabled !== false && isRecord(settings.customPeriod);
+}
+
+// "2026-11-29" plus n days, in local calendar days.
+function addDaysYmd(ymd, n) {
+  const [y, m, d] = ymd.split("-").map(Number);
+  const t = new Date(y, m - 1, d + n, 12);
+  return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+}
+
+/* The first day of month number k inside a period that starts on `start`:
+   the same day of the month, k months on, clamped to short months - 31 Jan
+   gives 28 Feb. k = 0 is the start itself. */
+function periodSlotStart(start, k) {
+  const [y, m, d] = start.split("-").map(Number);
+  const index = m - 1 + k;
+  return cycleStartInMonth(y + Math.floor(index / 12), (index % 12) + 1, d);
+}
+
+// How many of a period's months have begun by `today`.
+function periodSlotsThrough(target, today) {
+  let k = 0;
+  while (k < 1200) {
+    const at = periodSlotStart(target.cycleStart, k);
+    if (at > today || (target.cycleNext && at >= target.cycleNext)) break;
+    k++;
+  }
+  return k;
+}
+
+/* Adds the recurring entries of every month of the period that has begun but
+   not been given them yet. `recurringSlots` counts the months already done.
+   A record without it (imported, or older) is treated as up to date, so
+   nothing is ever charged twice or backdated. */
+function applyDueRecurringSlots(target, today) {
+  if (!isValidYmd(target.cycleStart)) return false;
+  if (!Number.isInteger(target.recurringSlots) || target.recurringSlots < 0) {
+    target.recurringSlots = periodSlotsThrough(target, today);
+    return false;
+  }
+  const due = periodSlotsThrough(target, today);
+  let applied = false;
+  for (let k = target.recurringSlots; k < due; k++) {
+    applyRecurringTransactions(target, periodSlotStart(target.cycleStart, k));
+    applied = true;
+  }
+  if (due > target.recurringSlots) target.recurringSlots = due;
+  return applied;
+}
+
+// The History record for a finished (or switched-away-from) custom period.
+function periodHistoryEntry(d, lastDay) {
+  return {
+    kind: "period",
+    data: JSON.parse(JSON.stringify(d)),
+    wallets: settings.wallets.map(w => ({ id: w.id, name: w.name })),
+    currency: settings.currency,
+    startedAt: d.cycleStart,
+    endedAt: lastDay,
+    closedAt: new Date().toISOString()
+  };
+}
+
+/* What a closing period leaves for the next one: the closing balance (if
+   carry-forward is on) of wallets that still exist. Shared with the manual
+   switch out of a period. */
+function periodCarryOf(d, nextSettings) {
+  const carry = settings.carryOver === false ? null : closingBalanceOf(d, settings.wallets || []);
+  if (carry) {
+    const live = new Set(nextSettings.wallets.map(w => w.id));
+    Object.keys(carry.wallets).forEach(id => { if (!live.has(id)) delete carry.wallets[id]; });
+    carry.total = moneyValue(carry.main + Object.values(carry.wallets).reduce((a, b) => a + b, 0));
+  }
+  return carry;
+}
+
+// Replaces the live settings with `next`, removing keys `next` dropped.
+function replaceSettings(next) {
+  Object.keys(settings).forEach(k => { if (!(k in next)) delete settings[k]; });
+  Object.assign(settings, next);
+}
+
+/* Ends the custom period on screen, the day after its last day. It is always
+   saved to History first; what starts next is the user's choice. */
+function closeCustomPeriod(today) {
+  if (!isValidYmd(data.cycleStart) || !isValidYmd(data.cycleNext) || data.cycleNext <= data.cycleStart) {
+    return blockRollover("This period has invalid dates, so it was not closed. Export a backup before correcting it.");
+  }
+  const plan = settings.customPeriod;
+  const nextEndless = [...endlessArchive];
+  if (monthHasContent(data)) nextEndless.push(periodHistoryEntry(data, addDaysYmd(data.cycleNext, -1)));
+  const nextSettings = { ...settings, wallets: settings.wallets.filter(w => !w.deleted) };
+  const carry = periodCarryOf(data, nextSettings);
+  const length = dayIndex(data.cycleNext) - dayIndex(data.cycleStart);
+
+  let after = PERIOD_AFTER_END.includes(plan.afterEnd) ? plan.afterEnd : "ask";
+  let notice = null;
+  let fresh = null;
+  if (after === "monthly") {
+    // Months line up with the start day, so the first one may be short.
+    let start = data.cycleNext;
+    while (today >= nextCycleStartOf(start, settings.monthStartDay)) start = nextCycleStartOf(start, settings.monthStartDay);
+    fresh = freshMonthData(carry, start);
+    if (archive[fresh.month]) {
+      notice = `Monthly tracking couldn't start because ${monthLabel(fresh.month)} is already in History. Choose dates for this period, or change Tracking in Settings.`;
+      after = "ask";
+    } else {
+      delete nextSettings.customPeriod;
+      applyRecurringTransactions(fresh);
+    }
+  }
+  if (after === "repeat") {
+    // Periods nobody opened are not invented: skip straight to the one containing today.
+    let start = data.cycleNext;
+    while (today >= addDaysYmd(start, length)) start = addDaysYmd(start, length);
+    fresh = freshMonthData(carry, start);
+    fresh.cycleNext = addDaysYmd(start, length);
+    fresh.recurringSlots = 0;
+    applyDueRecurringSlots(fresh, today);
+    nextSettings.customPeriod = { end: addDaysYmd(fresh.cycleNext, -1), afterEnd: plan.afterEnd };
+  } else if (after === "endless") {
+    fresh = freshMonthData(carry, data.cycleNext);
+    fresh.endless = true;
+    nextSettings.cycleEnabled = false;
+    nextSettings.endlessStartedAt = data.cycleNext;
+    delete nextSettings.customPeriod;
+  } else if (after === "ask") {
+    fresh = freshMonthData(carry, data.cycleNext);
+    delete fresh.cycleNext;
+    fresh.recurringSlots = 0;
+    applyDueRecurringSlots(fresh, today);
+    nextSettings.customPeriod = { end: null, afterEnd: plan.afterEnd };
+    if (notice) nextSettings.customPeriod.notice = notice;
+  }
+
+  const changes = { [ENDLESS_ARCHIVE_KEY]: nextEndless, [SETTINGS_KEY]: nextSettings, [STORAGE_KEY]: fresh };
+  if ((data.priority || []).length > 0) changes[BACKUP_PRIORITY_KEY] = data.priority;
+  const result = commitStateChanges(changes);
+  if (!result.ok) {
+    return blockRollover(storageConflict ? result.message : `${result.message} Delete old records in History to free space.`);
+  }
+  endlessArchive = nextEndless;
+  replaceSettings(nextSettings);
+  Object.keys(data).forEach(k => { delete data[k]; });
+  Object.assign(data, fresh);
+  rolloverBlocked = null;
+  if (snapshotReady) saveSnapshot();
+  return true;
+}
+
 /* The cycle on screen, as an archive key. Derived from the month record that
    the rollover above has just settled, NOT recomputed from today - which is
    what keeps it stable when the start day changes.
@@ -838,8 +1030,6 @@ function performRollover(today) {
    reload, and everything keyed by this (the export filename, the trend
    chart's live bar, resetData) has to follow it. */
 let currentMonthKey = data.month;
-let endlessArchive = load(ENDLESS_ARCHIVE_KEY, []);
-if (!Array.isArray(endlessArchive)) endlessArchive = [];
 let checkingCycle = false;
 
 /* A single local recovery copy is updated after successful writes. It never
@@ -861,19 +1051,21 @@ function saveSnapshot() {
   } catch (_) { /* The regular write already reports quota failures. */ }
 }
 
-function applyRecurringTransactions(target) {
+/* `at` is the day the entries are dated: the cycle's first day, or for a
+   custom period the first day of the month inside it that they belong to. */
+function applyRecurringTransactions(target, at = target.cycleStart) {
   (settings.recurring || []).forEach(template => {
     if (!template || !template.name || !(Number(template.amount) > 0)) return;
     /* Local noon on the cycle's first day. A fixed UTC noon is already the next
        day from UTC+12 eastwards, which put the entry outside its own cycle. */
-    const [startY, startM, startD] = target.cycleStart.split("-").map(Number);
+    const [startY, startM, startD] = at.split("-").map(Number);
     const item = { name: template.name, category: template.category || "Others", amount: Number(template.amount),
       date: new Date(startY, startM - 1, startD, 12).toISOString() };
     if (template.type === "bill") {
       const bill = { ...item, paid: false };
       const day = Number(template.dueDay);
       if (Number.isInteger(day) && day >= 1 && day <= 31) {
-        bill.due = dueDateInCycle(target.cycleStart, day);
+        bill.due = dueDateInCycle(at, day);
         bill.dueDay = day;
       }
       target.priority.push(bill);
@@ -883,6 +1075,15 @@ function applyRecurringTransactions(target) {
 }
 
 snapshotReady = true;
+
+/* A custom period gets its recurring entries once for every month inside it,
+   on the day each of those months begins. Catch up on any that came due while
+   the app was closed. */
+if (customPeriodActive() && storageIsCurrent()) {
+  const slotsBefore = data.recurringSlots;
+  applyDueRecurringSlots(data, todayStr);
+  if (data.recurringSlots !== slotsBefore) saveData();
+}
 
 /* MIGRATION: back-fill carry-over for a month that already rolled over.
 

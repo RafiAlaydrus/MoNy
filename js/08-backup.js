@@ -365,6 +365,9 @@ function validateMonthData(d, scope) {
   if (d.cycleStart && d.cycleNext && d.cycleNext <= d.cycleStart) {
     return `${scope}'s month ends before it starts.`;
   }
+  if (d.recurringSlots !== undefined && !(Number.isInteger(d.recurringSlots) && d.recurringSlots >= 0)) {
+    return `${scope}'s recurring entry count is invalid.`;
+  }
   return null;
 }
 
@@ -394,6 +397,13 @@ function validateSettings(settings) {
   }
   if (settings.endlessStartedAt !== undefined && !isValidYmd(settings.endlessStartedAt)) {
     return "That file's endless tracking start date is invalid.";
+  }
+  if (settings.customPeriod !== undefined) {
+    const plan = settings.customPeriod;
+    if (!isRecord(plan) || settings.cycleEnabled === false || !PERIOD_AFTER_END.includes(plan.afterEnd) ||
+        !(plan.end === null || isValidYmd(plan.end)) || (plan.notice !== undefined && typeof plan.notice !== "string")) {
+      return "That file's custom period is malformed.";
+    }
   }
   if (settings.sortOrder !== undefined && !["oldest", "newest"].includes(settings.sortOrder)) {
     return "That file's transaction sort order is invalid.";
@@ -448,6 +458,14 @@ function validateImport(obj) {
   if (problem) return problem;
   problem = validateSettings(obj.settings);
   if (problem) return problem;
+  /* A custom period's last day and its month record must agree, or the
+     period would end on a different day than the one Settings shows. */
+  if (obj.settings?.customPeriod && isRecord(obj.data)) {
+    const end = obj.settings.customPeriod.end;
+    if (end === null ? obj.data.cycleNext !== undefined : obj.data.cycleNext !== addDaysYmd(end, 1)) {
+      return "That file's custom period doesn't match its dates.";
+    }
+  }
 
   if (obj.archive !== undefined && obj.archive !== null && !isRecord(obj.archive)) {
     return "That file's history is malformed.";
@@ -485,6 +503,10 @@ function validateImport(obj) {
       if (problem) return problem;
       problem = validateWalletDefinitions(entry.wallets, `${scope} wallets`);
       if (problem) return problem;
+      if (entry.kind !== undefined && entry.kind !== "period") return `${scope} is of an unknown kind.`;
+      if (entry.kind === "period" && !(isValidYmd(entry.startedAt) && isValidYmd(entry.endedAt))) {
+        return `${scope} has invalid dates.`;
+      }
       if (!isNonEmptyString(entry.currency) || typeof entry.startedAt !== "string" ||
           !Number.isFinite(Date.parse(entry.startedAt)) || typeof entry.endedAt !== "string" ||
           !Number.isFinite(Date.parse(entry.endedAt)) || entry.endedAt < entry.startedAt) {
@@ -567,7 +589,8 @@ function bookNotes(backup) {
   });
   (backup.endlessArchive || []).forEach((entry, index) => {
     if (!usableEndlessEntry(entry)) return;
-    notes.push(...bookNotesFor(entry.data, entry.wallets, `Endless period ${index + 1}`, entry.currency || currency));
+    const label = entry.kind === "period" ? `Custom period from ${entry.startedAt}` : `Endless period ${index + 1}`;
+    notes.push(...bookNotesFor(entry.data, entry.wallets, label, entry.currency || currency));
   });
   return notes;
 }
@@ -580,8 +603,10 @@ function renderBackupPreview(element, backup) {
   const walletEntries = Object.values(month.walletData || {}).reduce((sum, wallet) => sum + wallet.items.length, 0)
     + (month.groceryItems || []).length;
   const rows = [
-    ["Current month", backup.settings?.cycleEnabled === false ? "Endless tracking" : monthLabel(month.month)],
-    ["Cycle", backup.settings?.cycleEnabled === false ? "No rollover" : month.cycleStart && month.cycleNext ? `${month.cycleStart} to ${month.cycleNext} (next cycle starts)` : "Calendar month"],
+    ["Current month", backup.settings?.cycleEnabled === false ? "Endless tracking" : backup.settings?.customPeriod ? "Custom period" : monthLabel(month.month)],
+    ["Cycle", backup.settings?.cycleEnabled === false ? "No rollover"
+      : backup.settings?.customPeriod ? (month.cycleNext ? `${month.cycleStart} to ${addDaysYmd(month.cycleNext, -1)} (last day)` : `From ${month.cycleStart}, no end date yet`)
+      : month.cycleStart && month.cycleNext ? `${month.cycleStart} to ${month.cycleNext} (next cycle starts)` : "Calendar month"],
     ["Bills", month.priority.length],
     ["Spending / income entries", month.secondChoice.length],
     ["Wallets / wallet entries", `${wallets} / ${walletEntries}`],
@@ -589,7 +614,10 @@ function renderBackupPreview(element, backup) {
     ["Saved bills", (backup.priorityBackup || []).length]
   ];
   if (backup.settings?.cycleEnabled === false) rows.unshift(["Tracking mode", "Endless"]);
-  if ((backup.endlessArchive || []).length) rows.push(["Endless periods", backup.endlessArchive.length]);
+  const customSaved = (backup.endlessArchive || []).filter(entry => entry && entry.kind === "period").length;
+  const endlessSaved = (backup.endlessArchive || []).length - customSaved;
+  if (customSaved) rows.push(["Custom periods", customSaved]);
+  if (endlessSaved) rows.push(["Endless periods", endlessSaved]);
   element.innerHTML = rows.map(([label, value]) =>
     `<div class="setting-row"><span>${esc(label)}</span><strong>${esc(value)}</strong></div>`
   ).join("");
@@ -656,7 +684,10 @@ function keepEarlierRecovery(raw) {
    from a cycle that has since been closed would put back a month History
    already holds, and the next rollover would refuse to archive it again. */
 function partialRestoreProblem(backup) {
-  if (!backup || backup.partial !== true || !backup.data || backup.data.month === data.month) return null;
+  /* Two custom periods can start in the same calendar month, so the start day
+     is compared too; a record from before cycle dates has none to compare. */
+  if (!backup || backup.partial !== true || !backup.data ||
+      (backup.data.month === data.month && (!backup.data.cycleStart || !data.cycleStart || backup.data.cycleStart === data.cycleStart))) return null;
   return "This recovery copy is from a cycle that has since been closed, so it can't be restored without its History. Import an exported backup file instead.";
 }
 

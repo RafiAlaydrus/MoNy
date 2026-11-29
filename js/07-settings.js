@@ -21,7 +21,7 @@ document.body.appendChild(settingsPanel);
 settingsToggle.addEventListener("click", () => {
   if (settingsPanel.classList.contains("hidden") || settingsPanel.classList.contains("is-closing")) {
     revealSurface(settingsPanel);
-    requestAnimationFrame(() => document.getElementById("cycle-enabled-toggle").focus());
+    requestAnimationFrame(() => document.getElementById("tracking-mode-select").focus());
   } else {
     concealSurface(settingsPanel);
   }
@@ -105,7 +105,7 @@ function startDayTakesEffect(chosenDay) {
 
 function renderMonthStartNote() {
   if (!monthStartNote || !data.cycleStart) return;
-  if (settings.cycleEnabled === false) { monthStartNote.classList.add("hidden"); return; }
+  if (settings.cycleEnabled === false || customPeriodActive()) { monthStartNote.classList.add("hidden"); return; }
   const { y, m, d } = (() => {
     const [yy, mm, dd] = data.cycleStart.split("-").map(Number);
     return { y: yy, m: mm, d: dd };
@@ -137,7 +137,8 @@ if (monthStartSelect) {
   monthStartSelect.value = String(settings.monthStartDay);
 
   monthStartSelect.addEventListener("change", () => {
-    if (settings.cycleEnabled === false) { monthStartSelect.value = String(settings.monthStartDay); return; }
+    // A custom period's end is its own; the start day only shapes monthly cycles.
+    if (settings.cycleEnabled === false || customPeriodActive()) { monthStartSelect.value = String(settings.monthStartDay); return; }
     const chosen = Number(monthStartSelect.value);
     const effective = startDayTakesEffect(chosen);
 

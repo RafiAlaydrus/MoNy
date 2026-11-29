@@ -4,7 +4,7 @@ const { expect, note, figures, archived, iso } = L;
   const seed = { [L.KEY.data]: L.month(2026, 6, { income: 2000, secondChoice: [{ name: 'Rent', category: 'Others', amount: 500, type: 'take', date: iso(2026, 6, 2) }], walletData: { trip: { budget: 600, items: [{ name: 'Bag', amount: 100, type: 'take', date: iso(2026, 6, 4) }] } } }),
     [L.KEY.settings]: L.settings({ wallets: [{ id: 'trip', name: 'Trip' }], recurring: [{ name: 'Allowance', type: 'income', category: 'Others', amount: 300 }] }) };
   const { p, browser, server, errors } = await L.start({ seed, time: new Date(2026, 5, 10, 10, 0) });
-  const toggle = async () => { await p.locator('#settings-toggle').tap(); await p.waitForTimeout(300); await p.locator('label.toggle:has(#cycle-enabled-toggle)').tap(); await p.waitForTimeout(300);
+  const toggle = async () => { await p.locator('#settings-toggle').tap(); await p.waitForTimeout(300); await p.selectOption('#tracking-mode-select', await p.inputValue('#tracking-mode-select') === 'endless' ? 'monthly' : 'endless'); await p.waitForTimeout(300);
     note('mode dialog', await p.textContent('#cycle-mode-description')); await p.locator('#confirm-cycle-mode').tap(); await p.waitForTimeout(600);
     const err = await p.evaluate(() => document.getElementById('cycle-mode-error').classList.contains('hidden') ? '' : document.getElementById('cycle-mode-error').textContent); if (err) note('mode error', err);
     await p.locator('#close-settings').tap().catch(() => {}); await p.waitForTimeout(300); };

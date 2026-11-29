@@ -364,7 +364,7 @@ const closeModals = async () => { for (let i = 0; i < 4; i++) { await p.keyboard
   });
   await step('cycle mode: endless switch', async () => {
     await p.click('#settings-toggle'); await p.waitForTimeout(250);
-    await p.evaluate(() => document.getElementById('cycle-enabled-toggle').click()); await p.waitForTimeout(300);
+    await p.selectOption('#tracking-mode-select', 'endless'); await p.waitForTimeout(300);
     const c = await p.$('#confirm-cycle-mode:visible'); if (c) { await c.click(); await p.waitForTimeout(500); }
     results.push(['INFO', 'cycle toggle -> endless=' + (await S()).endless, '']);
     await closeModals();

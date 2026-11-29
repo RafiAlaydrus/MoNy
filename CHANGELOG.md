@@ -4,6 +4,21 @@ What changed in each release of MoNy. Newest first. Your saved data is never
 reset by an update: every release below keeps existing records exactly as they
 were, and `tests/upgrade-from-old-version.test.js` checks that on every change.
 
+## v1.54.0 — 29 Nov 2026
+
+- **Custom period**, a third way to track besides Monthly and Endless. In
+  Settings → Tracking, choose Custom period, pick the last day (any length) and
+  whether it starts today or keeps the current start. When it ends it is always
+  saved to History, then — your choice — a new one of the same length starts,
+  it goes back to monthly, switches to endless, or asks you for the next dates.
+  Recurring transactions are added once for every month inside a period.
+- Settings: the Monthly cycle switch is now a **Tracking** choice with the three
+  modes.
+- History and the trend chart include finished custom periods.
+- Data format version 2. Existing records are not changed by this; the new
+  label only stops an older copy of MoNy from opening data that has a custom
+  period in it.
+
 ## v1.53.13 — 28 Nov 2026
 
 - The MoNy name, the search icon and the settings icon sit a little lower, so

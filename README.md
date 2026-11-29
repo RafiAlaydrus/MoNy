@@ -25,6 +25,7 @@ your own phone.
 13. [Budget cycles](#budget-cycles-not-everyone-gets-paid-on-the-1st)
 14. [Carrying money into a new month](#carrying-money-into-a-new-month)
 15. [Endless tracking](#endless-tracking)
+    - [Custom period](#custom-period)
 16. [Month history](#month-history)
 17. [Settings](#settings)
 18. [Backing up and moving your data](#backing-up-and-moving-your-data)
@@ -153,6 +154,8 @@ still reached from the icons in the header, on any tab.
 - **Budget cycles** — choose the day your month starts (e.g. the 25th, if
   that's payday), not just the 1st
 - **Endless tracking** — turn monthly cycles off and keep one continuous ledger
+- **Custom period** — choose your own dates (e.g. 29 Nov – 31 Dec); when it
+  ends it is saved to History and the next step is your choice
 - **Carry your leftover balance forward** into the new month automatically,
   both your main balance and every wallet
 - **Projected balance** — see what you'll have left once every unpaid bill
@@ -571,9 +574,44 @@ last real day.
 
 ### Endless tracking
 
-In **Settings → Budget & cycle**, turn **Monthly cycle** off and confirm. Your current bills, spending, income, wallet balances, and transaction dates remain in one live ledger. There is no automatic rollover, new monthly statement, carry-forward, recurring cycle entry, daily allowance, or comparison with last cycle. Month-start, carry-forward, monthly budget limit, recurring-cycle controls, and the History button are hidden while endless tracking is active. Past archived months remain stored, and external exports and browser recovery include your endless data.
+In **Settings → Budget & cycle**, set **Tracking** to **Endless** and confirm. Your current bills, spending, income, wallet balances, and transaction dates remain in one live ledger. There is no automatic rollover, new monthly statement, carry-forward, recurring cycle entry, daily allowance, or comparison with last cycle. Month-start, carry-forward, monthly budget limit, recurring-cycle controls, and the History button are hidden while endless tracking is active. Past archived months remain stored, and external exports and browser recovery include your endless data.
 
-To turn cycles back on, use the same switch and confirm. MoNy files the endless ledger as a read-only **Endless period** in History, including its transactions, and starts a new monthly cycle with the exact main and wallet balances. Opening balances are not recorded as new income transactions. The first cycle begins on the day you switch back and ends on your chosen start day in the **next** calendar month; this prevents two cycles from claiming the same History month. Past monthly archives and recurring templates remain unchanged. If your main balance is negative, that debt carries into the first new cycle exactly.
+To turn cycles back on, set **Tracking** back to **Monthly** and confirm. MoNy files the endless ledger as a read-only **Endless period** in History, including its transactions, and starts a new monthly cycle with the exact main and wallet balances. Opening balances are not recorded as new income transactions. The first cycle begins on the day you switch back and ends on your chosen start day in the **next** calendar month; this prevents two cycles from claiming the same History month. Past monthly archives and recurring templates remain unchanged. If your main balance is negative, that debt carries into the first new cycle exactly.
+
+### Custom period
+
+Set **Tracking** to **Custom period** to choose the dates yourself, any length
+from one day up. Pick the **last day**, and how it starts:
+
+- **Start today** — what's on screen now is saved to History (a month into the
+  monthly History, an endless ledger as an endless period) and the period
+  starts today, with your balance carried forward.
+- **Keep the current start** — nothing moves; the record on screen simply gets
+  the last day you chose.
+
+While it runs, the header, days left, daily allowance and month rail all follow
+the period's own dates. **Settings → Change period** moves the last day (not to
+before today) or changes what happens at the end.
+
+**When it ends** — on the day after the last day the period is always saved to
+History first, as a **Custom period**, then:
+
+1. **Start the same length again** — a new period of the same number of days.
+2. **Go back to monthly** — a monthly cycle starts, lined up with your start day.
+3. **Switch to endless** — one continuous ledger from then on.
+4. **Ask me** — a new period starts with no end date and Home asks you to choose
+   its dates. Anything you add meanwhile counts toward it.
+
+Carry balance forward applies as it does for months. **Recurring
+transactions** are added once for every month inside a period, on the day that
+month begins — a period from 29 Nov to 31 Jan gets them on 29 Nov, 29 Dec and
+29 Jan. If the app was closed for a long time, periods nobody opened are not
+invented: MoNy saves the one that ended and starts the one containing today.
+
+Switching away part-way: to **Monthly** saves the period so far to History and
+starts a month today; to **Endless** keeps every record and only drops the end
+date. A finished custom period shows in History and in the trend chart, and
+travels with Export and Import like everything else.
 
 ---
 
@@ -629,7 +667,7 @@ immediately — there's no separate "Save" button.
 
 | Setting | What it does |
 |---|---|
-| **Monthly cycle** (toggle) | On by default. Turn off for one continuous ledger — see [Endless tracking](#endless-tracking) |
+| **Tracking** (dropdown) | **Monthly** (default), **Custom period** — see [Custom period](#custom-period) — or **Endless** — see [Endless tracking](#endless-tracking) |
 | **Show spending chart** (toggle) | Shows or hides the spending breakdown |
 | **Appearance** (dropdown) | System, Dark or Light |
 | **Month starts** (dropdown) | Pick day 1–31 for when your budgeting cycle begins — see [Budget cycles](#budget-cycles-not-everyone-gets-paid-on-the-1st) |

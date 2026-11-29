@@ -296,7 +296,7 @@ function drawTrendChart(entries) {
     trendCtx.font = "11px -apple-system, sans-serif";
     trendCtx.textAlign = "center";
     trendCtx.textBaseline = "top";
-    trendCtx.fillText(monthShort(e.key), x + barW / 2, baseY + 7);
+    trendCtx.fillText(e.label, x + barW / 2, baseY + 7);
 
     /* Value labels only when there is room. Past six bars the slots are
        narrower than the text and the numbers collide into a grey smudge. */
@@ -310,26 +310,43 @@ function drawTrendChart(entries) {
 }
 
 // Renders the trends card (chart + stats)
+/* "29 Nov" - the label of a custom period's bar. */
+function periodShort(ymd) {
+  return new Date(ymd + "T00:00:00").toLocaleString("default", { day: "numeric", month: "short" });
+}
+
+/* Every finished month and custom period, oldest first. A period sorts by the
+   day it started, a month by its own start (or the 1st, for months saved before
+   cycles had dates). Endless periods are not comparable and stay out. */
+function finishedSpendRecords(keys) {
+  const months = keys.map(key => {
+    const [y, m] = key.split("-").map(Number);
+    const start = normalizeArchiveEntry(archive[key]).data.cycleStart || `${y}-${String(m).padStart(2, "0")}-01`;
+    return { key, label: monthShort(key), start, spent: summarizeEntry(archive[key]).spent };
+  });
+  const periods = endlessArchive.filter(entry => usableEndlessEntry(entry) && entry.kind === "period" && isValidYmd(entry.startedAt))
+    .map(entry => ({ key: entry.startedAt, label: periodShort(entry.startedAt), start: entry.startedAt, spent: summarizeEntry(entry).spent }));
+  return [...months, ...periods].sort((a, b) => a.start.localeCompare(b.start));
+}
+
 function renderTrends(keys) {
-  const archivedEntries = keys.slice(-11).map(key => ({
-    key,
-    spent: summarizeEntry(archive[key]).spent,
-    live: false
-  }));
+  const finished = finishedSpendRecords(keys);
+  const archivedEntries = finished.slice(-11).map(record => ({ ...record, live: false }));
 
   const liveSpent = spendingBreakdownOf(data, allWallets()).spent;
-  const entries = [...archivedEntries, { key: currentMonthKey, spent: liveSpent, live: true }];
+  const liveLabel = customPeriodActive() ? periodShort(data.cycleStart) : monthShort(currentMonthKey);
+  const entries = [...archivedEntries, { key: currentMonthKey, label: liveLabel, spent: liveSpent, live: true }];
 
   drawTrendChart(entries);
 
-  if (keys.length === 0) {
+  if (finished.length === 0) {
     trendStats.innerHTML = endlessArchive.length
       ? '<p class="trend-empty">Monthly trends appear after a cycle ends. Endless periods are listed below, separately from this chart.</p>'
       : '<p class="trend-empty">History appears after your first month ends. The dim bar is this month so far.</p>';
     return;
   }
 
-  const spents = keys.map(key => ({ key, spent: summarizeEntry(archive[key]).spent }));
+  const spents = finished;
   const avg = spents.reduce((s, e) => s + e.spent, 0) / spents.length;
   const lowest = spents.reduce((a, b) => (b.spent < a.spent ? b : a));
   const highest = spents.reduce((a, b) => (b.spent > a.spent ? b : a));
@@ -342,12 +359,12 @@ function renderTrends(keys) {
     <div class="stat-cell">
       <span class="stat-label">Lowest</span>
       <span class="stat-value">${esc(cur())} ${fmtWhole(lowest.spent)}</span>
-      <span class="stat-sub">${monthShort(lowest.key)}</span>
+      <span class="stat-sub">${esc(lowest.label)}</span>
     </div>
     <div class="stat-cell">
       <span class="stat-label">Highest</span>
       <span class="stat-value">${esc(cur())} ${fmtWhole(highest.spent)}</span>
-      <span class="stat-sub">${monthShort(highest.key)}</span>
+      <span class="stat-sub">${esc(highest.label)}</span>
     </div>
   `;
 }
@@ -499,10 +516,15 @@ function buildEndlessHistoryRow(entry, index) {
   const c = entry.currency || cur();
   const row = document.createElement("div");
   row.className = "history-row";
-  const started = new Date(entry.startedAt).toLocaleDateString("default", { day: "numeric", month: "short", year: "numeric" });
-  const ended = new Date(entry.endedAt).toLocaleDateString("default", { day: "numeric", month: "short", year: "numeric" });
+  /* A custom period stores plain days ("2026-11-29"), read as local dates; an
+     endless period stores the moment it started and ended. */
+  const isPeriod = entry.kind === "period";
+  const asDate = value => isPeriod && isValidYmd(value) ? new Date(value + "T00:00:00") : new Date(value);
+  const started = asDate(entry.startedAt).toLocaleDateString("default", { day: "numeric", month: "short", year: "numeric" });
+  const ended = asDate(entry.endedAt).toLocaleDateString("default", { day: "numeric", month: "short", year: "numeric" });
+  const title = isPeriod ? "Custom period" : "Endless period";
   const counts = `${entry.data.priority.length} bills · ${entry.data.secondChoice.length} transactions · ${Object.values(entry.data.walletData || {}).reduce((n, wd) => n + (wd.items || []).length, 0)} wallet items`;
-  row.innerHTML = `<div class="history-row-main" role="button" tabindex="0" aria-expanded="false" aria-label="Endless period from ${esc(started)} to ${esc(ended)}"><div><div class="history-month">Endless period</div><div class="history-sub">${esc(started)} – ${esc(ended)} · ${esc(c)} ${fmtWhole(s.spent)} spent</div></div><div class="history-right"><strong class="history-remaining">${esc(c)} ${fmtWhole(s.remaining)}</strong></div></div><div class="history-detail hidden"><span class="history-meta">${esc(counts)}</span><span class="history-meta">${esc(c)} ${fmt(s.inWallets, c)} in wallets · ${esc(c)} ${fmt(s.remaining, c)} in main</span><div class="endless-entry-list"></div></div>`;
+  row.innerHTML = `<div class="history-row-main" role="button" tabindex="0" aria-expanded="false" aria-label="${title} from ${esc(started)} to ${esc(ended)}"><div><div class="history-month">${title}</div><div class="history-sub">${esc(started)} – ${esc(ended)} · ${esc(c)} ${fmtWhole(s.spent)} spent</div></div><div class="history-right"><strong class="history-remaining">${esc(c)} ${fmtWhole(s.remaining)}</strong></div></div><div class="history-detail hidden"><span class="history-meta">${esc(counts)}</span><span class="history-meta">${esc(c)} ${fmt(s.inWallets, c)} in wallets · ${esc(c)} ${fmt(s.remaining, c)} in main</span><div class="endless-entry-list"></div></div>`;
   const records = [
     ...entry.data.priority.map(bill => ({ name: bill.name, type: bill.paid ? "Paid bill" : "Unpaid bill", amount: bill.amount, date: bill.date, direction: bill.paid ? -1 : 0 })),
     ...entry.data.secondChoice.map(item => ({ name: item.name, type: isTransferEntry(item) ? "Transfer" : isReimbursement(item) ? "Money back" : item.type === "add" ? "Money in" : "Expense", amount: item.amount, date: item.date, direction: item.type === "add" ? 1 : -1 })),
@@ -537,7 +559,11 @@ function buildEndlessHistoryRow(entry, index) {
 function renderHistory() {
   const keys = sortedArchiveKeys();
 
-  historyCount.textContent = `${keys.length} archived ${keys.length === 1 ? "month" : "months"} · ${endlessArchive.length} endless ${endlessArchive.length === 1 ? "period" : "periods"}`;
+  const customCount = endlessArchive.filter(entry => entry && entry.kind === "period").length;
+  const endlessCount = endlessArchive.length - customCount;
+  historyCount.textContent = `${keys.length} archived ${keys.length === 1 ? "month" : "months"}` +
+    (customCount ? ` · ${customCount} custom ${customCount === 1 ? "period" : "periods"}` : "") +
+    ` · ${endlessCount} endless ${endlessCount === 1 ? "period" : "periods"}`;
 
   renderTrends(keys);
 
@@ -606,35 +632,121 @@ window.addEventListener("popstate", syncRouteFromLocation);
 if (routeName() === "history" && settings.cycleEnabled !== false) openHistory(false);
 else writeRoute(initialTabRoute, true);
 
-const cycleEnabledToggle = document.getElementById("cycle-enabled-toggle");
+const trackingSelect = document.getElementById("tracking-mode-select");
 const cycleModeModal = document.getElementById("cycle-mode-modal");
 const cycleModeError = document.getElementById("cycle-mode-error");
+// The mode the confirmation sheet is asking about: "monthly" or "endless".
 let pendingCycleMode = null;
 
+function trackingMode() {
+  return settings.cycleEnabled === false ? "endless" : customPeriodActive() ? "custom" : "monthly";
+}
+
+const PERIOD_AFTER_TEXT = {
+  repeat: "a new one of the same length starts",
+  monthly: "monthly tracking starts",
+  endless: "endless tracking starts",
+  ask: "MoNy asks you what's next"
+};
+
+function periodDaysText(n) { return `${n} ${n === 1 ? "day" : "days"}`; }
+
+// The line under "Change period" in Settings.
+function periodNoteText() {
+  if (!data.cycleNext) return `Started ${periodShort(data.cycleStart)}, no end date yet.`;
+  const last = addDaysYmd(data.cycleNext, -1);
+  const days = dayIndex(data.cycleNext) - dayIndex(data.cycleStart);
+  const left = Math.max(0, dayIndex(data.cycleNext) - dayIndex(todayString()));
+  const after = PERIOD_AFTER_TEXT[settings.customPeriod.afterEnd] || PERIOD_AFTER_TEXT.ask;
+  return `${cycleLabel(data.cycleStart, last)} · ${periodDaysText(days)}, ${left} left. When it ends it is saved to History and ${after}.`;
+}
+
+/* The Home card for a period that ended on "Ask me" and is waiting for the
+   dates of the next one. */
+function renderPeriodPrompt() {
+  const card = document.getElementById("period-prompt");
+  if (!card) return;
+  const waiting = customPeriodActive() && !data.cycleNext;
+  card.classList.toggle("hidden", !waiting);
+  if (!waiting) return;
+  document.getElementById("period-prompt-text").textContent = settings.customPeriod.notice ||
+    `Your last period was saved to History. This one started on ${periodShort(data.cycleStart)} and has no end date yet - everything you add counts toward it.`;
+}
+
 function renderCycleModeUI() {
-  const monthly = settings.cycleEnabled !== false;
-  cycleEnabledToggle.checked = monthly;
-  historyToggle.classList.toggle("hidden", !monthly);
-  for (const id of ["monthly-start-row", "carry-over-row", "budget-limit-row", "open-recurring-panel-btn"]) {
-    document.getElementById(id).classList.toggle("hidden", !monthly);
+  const mode = trackingMode();
+  const cycles = mode !== "endless";
+  trackingSelect.value = mode;
+  historyToggle.classList.toggle("hidden", !cycles);
+  for (const id of ["carry-over-row", "budget-limit-row", "open-recurring-panel-btn"]) {
+    document.getElementById(id).classList.toggle("hidden", !cycles);
   }
+  document.getElementById("monthly-start-row").classList.toggle("hidden", mode !== "monthly");
+  document.getElementById("custom-period-row").classList.toggle("hidden", mode !== "custom");
+  if (mode === "custom") document.getElementById("custom-period-note").textContent = periodNoteText();
+  document.getElementById("tracking-mode-note").textContent = {
+    monthly: "A new cycle starts every month on your start day.",
+    custom: "You choose the dates. When the period ends it is saved to History.",
+    endless: "One continuous ledger, with no rollover or statements."
+  }[mode];
   renderMonthStartNote();
-  document.getElementById("reset-month-btn").textContent = monthly ? "Reset current month" : "Reset current tracking";
-  document.getElementById("reset-month-note").textContent = monthly
-    ? "Clears this month's income, bills, spending, and balances. Your settings and archived months stay."
+  const word = mode === "custom" ? "period" : "month";
+  document.getElementById("reset-month-btn").textContent = cycles ? `Reset current ${word}` : "Reset current tracking";
+  document.getElementById("reset-month-note").textContent = cycles
+    ? `Clears this ${word}'s income, bills, spending, and balances. Your settings and archived ${mode === "custom" ? "records" : "months"} stay.`
     : "Clears the current endless ledger and balances. Archived records and settings stay.";
-  document.querySelector("#setup-month .section-eyebrow").textContent = monthly ? "Start this cycle" : "Start tracking";
-  document.getElementById("setup-month-title").textContent = monthly ? "Set up this month" : "Set up your balance";
-  document.querySelector("#setup-month p").textContent = monthly
+  document.querySelector("#setup-month .section-eyebrow").textContent = mode === "custom" ? "Start this period" : cycles ? "Start this cycle" : "Start tracking";
+  document.getElementById("setup-month-title").textContent = cycles ? `Set up this ${word}` : "Set up your balance";
+  document.querySelector("#setup-month p").textContent = cycles
     ? "Add your income to get started. Your existing settings, bills, and wallets stay exactly as they are."
     : "Add the money you have available to begin continuous tracking.";
-  cycleSummary.setAttribute("aria-label", monthly ? "Current cycle summary" : "All-time summary");
+  cycleSummary.setAttribute("aria-label", mode === "custom" ? "Current period summary" : cycles ? "Current cycle summary" : "All-time summary");
   renderMonthLabel();
   updateCopyLastBtn();
-  if (routeName() === "history" && !monthly) {
+  renderPeriodPrompt();
+  if (routeName() === "history" && !cycles) {
     syncRouteFromLocation();
     writeRoute(settings.activeTab || "home", true);
   }
+}
+
+/* What every mode change does once the records are written: the month on
+   screen is a different record now, so no undo may reach back, half-typed
+   edits are dropped, and everything is drawn again. */
+function afterModeChange() {
+  cancelEdit();
+  incomeInput.value = "";
+  incomeInput.classList.add("hidden");
+  currentMonthKey = data.month;
+  backupPriority = load(BACKUP_PRIORITY_KEY, null);
+  clearUndoStack();
+  saveSnapshot();
+  renderCycleModeUI();
+  renderIncome(); renderPriority(); updatePriorityLockUI(); renderWallets(); renderSecondChoice(); calculateRemaining();
+}
+
+/* Closing balances of an endless ledger, for starting a dated cycle from it.
+   Refuses a negative or stranded wallet balance, as the switch to monthly
+   always has. */
+function endlessClosing() {
+  const wallets = settings.wallets.filter(wallet => !wallet.deleted);
+  const balances = {};
+  for (const wallet of settings.wallets) {
+    const balance = moneyValue(walletBalanceOf(data.walletData?.[wallet.id]));
+    if (balance < 0) return { ok: false, message: `The ${wallet.name} wallet has a negative balance. Correct it before starting a new cycle.` };
+    if (wallet.deleted && balance !== 0) return { ok: false, message: `The closed ${wallet.name} wallet still has money. Restore or transfer it before starting a new cycle.` };
+    if (balance > 0) balances[wallet.id] = balance;
+  }
+  const main = moneyValue(mainRemainingOf(data, settings.wallets));
+  const carry = { main, wallets: balances, total: moneyValue(main + Object.values(balances).reduce((sum, value) => sum + value, 0)) };
+  const entry = {
+    data: JSON.parse(JSON.stringify(data)),
+    wallets: settings.wallets.map(wallet => ({ id: wallet.id, name: wallet.name })),
+    currency: settings.currency,
+    startedAt: settings.endlessStartedAt || data.cycleStart || todayString(),
+    endedAt: new Date().toISOString()
+  };
+  return { ok: true, wallets, carry, entry };
 }
 
 function switchCycleMode(enable) {
@@ -694,33 +806,264 @@ function switchCycleMode(enable) {
   return { ok: true };
 }
 
-cycleEnabledToggle.addEventListener("change", () => {
-  pendingCycleMode = cycleEnabledToggle.checked;
-  cycleEnabledToggle.checked = settings.cycleEnabled !== false;
+
+/* =========================
+   CUSTOM PERIOD
+========================= */
+
+/* Starts a custom period from Monthly or Endless.
+   "keep": the record on screen simply gets the chosen last day.
+   "today": the record on screen is saved to History first (a month into the
+   monthly History, an endless ledger into the endless list) and the period
+   starts today with the balance carried forward. */
+function startCustomPeriod(choice, end, afterEnd) {
+  const today = todayString();
+  const plan = { end, afterEnd };
+  const fromEndless = settings.cycleEnabled === false;
+  if (choice === "keep") {
+    const start = fromEndless ? (settings.endlessStartedAt || data.cycleStart) : data.cycleStart;
+    const nextData = { ...data, cycleStart: start, month: cycleKeyOf(start), cycleNext: addDaysYmd(end, 1), endless: false };
+    // Months that have already begun keep the entries they had; nothing is backdated.
+    nextData.recurringSlots = periodSlotsThrough(nextData, today);
+    const nextSettings = { ...settings, cycleEnabled: true, customPeriod: plan };
+    delete nextSettings.endlessStartedAt;
+    const result = commitStoredChanges({ [SETTINGS_KEY]: nextSettings, [STORAGE_KEY]: nextData }, "tracking mode change");
+    if (!result.ok) return result;
+    replaceSettings(nextSettings);
+    restoreInPlace(data, nextData);
+    return { ok: true };
+  }
+
+  const changes = {};
+  let nextSettings, carry;
+  if (fromEndless) {
+    const closing = endlessClosing();
+    if (!closing.ok) return closing;
+    carry = closing.carry;
+    changes[ENDLESS_ARCHIVE_KEY] = [...endlessArchive, closing.entry];
+    nextSettings = { ...settings, cycleEnabled: true, wallets: closing.wallets, customPeriod: plan };
+    delete nextSettings.endlessStartedAt;
+  } else {
+    const nextArchive = { ...archive };
+    if (monthHasContent(data)) {
+      if (archive[data.month]) {
+        return { ok: false, message: `${monthLabel(data.month)} is already in History, so this month can't be saved there. Choose "Keep the current start" instead, or delete that month from History first.` };
+      }
+      // It ran until today; the period takes over from here.
+      const closed = JSON.parse(JSON.stringify(data));
+      closed.cycleNext = addDaysYmd(today, 1);
+      nextArchive[data.month] = {
+        data: closed,
+        wallets: settings.wallets.map(w => ({ id: w.id, name: w.name })),
+        currency: settings.currency,
+        closedAt: new Date().toISOString()
+      };
+    }
+    changes[ARCHIVE_KEY] = nextArchive;
+    nextSettings = { ...settings, wallets: settings.wallets.filter(w => !w.deleted), customPeriod: plan };
+    carry = periodCarryOf(data, nextSettings);
+  }
+  const fresh = freshMonthData(carry, today);
+  fresh.cycleNext = addDaysYmd(end, 1);
+  fresh.recurringSlots = 0;
+  applyDueRecurringSlots(fresh, today);
+  changes[SETTINGS_KEY] = nextSettings;
+  changes[STORAGE_KEY] = fresh;
+  if ((data.priority || []).length > 0) changes[BACKUP_PRIORITY_KEY] = data.priority;
+  const result = commitStoredChanges(changes, "tracking mode change");
+  if (!result.ok) return result;
+  if (changes[ARCHIVE_KEY]) Object.assign(archive, changes[ARCHIVE_KEY]);
+  if (changes[ENDLESS_ARCHIVE_KEY]) endlessArchive = changes[ENDLESS_ARCHIVE_KEY];
+  replaceSettings(nextSettings);
+  restoreInPlace(data, fresh);
+  return { ok: true };
+}
+
+// A new last day or a new "when it ends" for the period on screen.
+function editCustomPeriod(end, afterEnd) {
+  const nextData = { ...data, cycleNext: addDaysYmd(end, 1) };
+  if (!Number.isInteger(nextData.recurringSlots)) nextData.recurringSlots = periodSlotsThrough(nextData, todayString());
+  const nextSettings = { ...settings, customPeriod: { end, afterEnd } };
+  const result = commitStateChanges({ [SETTINGS_KEY]: nextSettings, [STORAGE_KEY]: nextData });
+  if (!result.ok) return result;
+  replaceSettings(nextSettings);
+  restoreInPlace(data, nextData);
+  return { ok: true };
+}
+
+/* Leaves a custom period for Monthly or Endless part-way through.
+   Endless keeps everything on screen and only drops the end date. Monthly
+   saves the period so far to History and starts a month today. */
+function leaveCustomPeriod(to) {
+  const today = todayString();
+  if (to === "endless") {
+    const nextSettings = { ...settings, cycleEnabled: false, endlessStartedAt: data.cycleStart };
+    delete nextSettings.customPeriod;
+    const nextData = { ...data, endless: true, income: data.income === null ? 0 : data.income };
+    const result = commitStoredChanges({ [SETTINGS_KEY]: nextSettings, [STORAGE_KEY]: nextData }, "tracking mode change");
+    if (!result.ok) return result;
+    replaceSettings(nextSettings);
+    restoreInPlace(data, nextData);
+    return { ok: true };
+  }
+  const nextSettings = { ...settings, wallets: settings.wallets.filter(w => !w.deleted) };
+  delete nextSettings.customPeriod;
+  const carry = periodCarryOf(data, nextSettings);
+  const fresh = freshMonthData(carry, today);
+  if (archive[fresh.month]) return { ok: false, message: "A monthly record for this period already exists in History. Export a backup before resolving the duplicate." };
+  const nextEndless = [...endlessArchive];
+  if (monthHasContent(data)) nextEndless.push(periodHistoryEntry(data, today));
+  const changes = { [ENDLESS_ARCHIVE_KEY]: nextEndless, [SETTINGS_KEY]: nextSettings, [STORAGE_KEY]: fresh };
+  if ((data.priority || []).length > 0) changes[BACKUP_PRIORITY_KEY] = data.priority;
+  const result = commitStoredChanges(changes, "tracking mode change");
+  if (!result.ok) return result;
+  endlessArchive = nextEndless;
+  replaceSettings(nextSettings);
+  restoreInPlace(data, fresh);
+  return { ok: true };
+}
+
+const periodModal = document.getElementById("period-modal");
+const periodEndInput = document.getElementById("period-end");
+const periodAfterSelect = document.getElementById("period-after");
+const periodError = document.getElementById("period-error");
+const periodSummary = document.getElementById("period-summary");
+// "start" when starting a period, "edit" when changing the one on screen.
+let periodModalMode = null;
+
+function periodStartChoice() {
+  if (periodModalMode === "edit") return "keep";
+  return document.querySelector('input[name="period-start"]:checked')?.value || "today";
+}
+function periodStartDate() {
+  if (periodStartChoice() === "today") return todayString();
+  return settings.cycleEnabled === false ? (settings.endlessStartedAt || data.cycleStart) : data.cycleStart;
+}
+function periodProblem(start, end) {
+  if (!isValidYmd(end)) return "Choose the last day of the period.";
+  if (end < todayString()) return "The last day can't be before today.";
+  if (end < start) return "The last day can't be before the period starts.";
+  return "";
+}
+function showPeriodError(message) {
+  periodError.textContent = message;
+  periodError.classList.toggle("hidden", !message);
+}
+function updatePeriodSummary() {
+  const start = periodStartDate();
+  const end = periodEndInput.value;
+  periodEndInput.min = todayString();
+  showPeriodError("");
+  if (periodProblem(start, end)) { periodSummary.textContent = "Pick the last day of the period."; return; }
+  const days = dayIndex(end) - dayIndex(start) + 1;
+  const after = periodAfterSelect.value;
+  periodSummary.textContent = `${cycleLabel(start, end)} · ${periodDaysText(days)}. Then it is saved to History and ` +
+    (after === "repeat" ? `a new ${days}-day period starts on ${periodShort(addDaysYmd(end, 1))}.` : `${PERIOD_AFTER_TEXT[after]}.`);
+}
+
+function openPeriodModal(mode) {
+  periodModalMode = mode;
+  const today = todayString();
+  const starting = mode === "start";
+  document.getElementById("period-start-choice").classList.toggle("hidden", !starting);
+  document.getElementById("period-start-fixed").classList.toggle("hidden", starting);
+  document.getElementById("period-title").textContent = starting ? "Start a custom period" : "Change period";
+  document.getElementById("confirm-period").textContent = starting ? "Start period" : "Save";
+  if (starting) {
+    const keep = settings.cycleEnabled === false ? (settings.endlessStartedAt || data.cycleStart) : data.cycleStart;
+    document.getElementById("period-today-note").textContent = settings.cycleEnabled === false
+      ? `Your endless ledger is saved to History, and the period starts today (${periodShort(today)}) with your balances.`
+      : `What's on screen now is saved to History, and the period starts today (${periodShort(today)})${settings.carryOver === false ? "." : " with your balance carried forward."}`;
+    document.getElementById("period-keep-title").textContent = `Keep the current start (${periodShort(keep)})`;
+    document.getElementById("period-keep-note").textContent = "Everything on screen stays in this period. Only its last day is set.";
+    document.querySelector('input[name="period-start"][value="today"]').checked = true;
+    // A month from today, as a starting point to change.
+    periodEndInput.value = addDaysYmd(periodSlotStart(today, 1), -1);
+    periodAfterSelect.value = "repeat";
+  } else {
+    document.getElementById("period-start-fixed").textContent = `This period started on ${periodShort(data.cycleStart)}. Choose its last day.`;
+    const monthOn = addDaysYmd(periodSlotStart(data.cycleStart, 1), -1);
+    periodEndInput.value = data.cycleNext ? addDaysYmd(data.cycleNext, -1) : monthOn < today ? today : monthOn;
+    periodAfterSelect.value = PERIOD_AFTER_END.includes(settings.customPeriod?.afterEnd) ? settings.customPeriod.afterEnd : "repeat";
+  }
+  updatePeriodSummary();
+  revealSurface(periodModal);
+}
+
+periodEndInput.addEventListener("input", updatePeriodSummary);
+periodEndInput.addEventListener("change", updatePeriodSummary);
+periodAfterSelect.addEventListener("change", updatePeriodSummary);
+document.querySelectorAll('input[name="period-start"]').forEach(radio => radio.addEventListener("change", updatePeriodSummary));
+
+document.getElementById("cancel-period").addEventListener("click", () => {
+  periodModalMode = null;
+  concealSurface(periodModal);
+  trackingSelect.value = trackingMode();
+});
+document.getElementById("confirm-period").addEventListener("click", () => {
+  if (!periodModalMode) return;
+  const end = periodEndInput.value;
+  const problem = periodProblem(periodStartDate(), end);
+  if (problem) { showPeriodError(problem); return; }
+  const starting = periodModalMode === "start";
+  const result = starting
+    ? startCustomPeriod(periodStartChoice(), end, periodAfterSelect.value)
+    : editCustomPeriod(end, periodAfterSelect.value);
+  if (!result.ok) { showPeriodError(result.message); return; }
+  periodModalMode = null;
+  concealSurface(periodModal);
+  afterModeChange();
+  showNotice(starting ? `Custom period started - ends ${periodShort(end)}` : `Period now ends ${periodShort(end)}`);
+});
+document.getElementById("edit-period-btn").addEventListener("click", () => openPeriodModal("edit"));
+document.getElementById("period-prompt-choose").addEventListener("click", () => openPeriodModal("edit"));
+
+trackingSelect.addEventListener("change", () => {
+  const chosen = trackingSelect.value;
+  const current = trackingMode();
+  trackingSelect.value = current;
+  if (chosen === current) return;
+  if (chosen === "custom") { openPeriodModal("start"); return; }
+  pendingCycleMode = chosen;
   cycleModeError.textContent = "";
   cycleModeError.classList.add("hidden");
-  document.getElementById("cycle-mode-title").textContent = pendingCycleMode ? "Turn monthly cycles back on?" : "Turn monthly cycles off?";
-  document.getElementById("cycle-mode-description").textContent = pendingCycleMode
-    ? `The endless ledger will become a read-only History record. A new cycle starts today with your exact main and wallet balances, without recording them as new income. Its first boundary is ${nextCycleStartOf(todayString(), settings.monthStartDay)} so no two cycles share one History month. Monthly controls will return.`
-    : "Your current records and balances will continue in one ledger. Monthly rollover, statements, History, carry-forward, and recurring cycle entries will pause. Previous archived months stay safe.";
-  document.getElementById("confirm-cycle-mode").textContent = pendingCycleMode ? "Start monthly cycle" : "Use endless tracking";
+  const toMonthly = chosen === "monthly";
+  document.getElementById("cycle-mode-title").textContent = toMonthly
+    ? (current === "custom" ? "Go back to monthly?" : "Turn monthly cycles back on?")
+    : (current === "custom" ? "Switch to endless tracking?" : "Turn monthly cycles off?");
+  let description;
+  if (current === "custom" && toMonthly) {
+    description = `This period so far is saved to History. A monthly cycle starts today${settings.carryOver === false ? "" : " with your balance carried forward"}. Its first boundary is ${nextCycleStartOf(todayString(), settings.monthStartDay)}.`;
+  } else if (current === "custom") {
+    description = "Your period's records and balances continue in one ledger with no end date. Rollover, statements, History, carry-forward, and recurring entries pause. Previous records stay safe.";
+  } else if (toMonthly) {
+    description = `The endless ledger will become a read-only History record. A new cycle starts today with your exact main and wallet balances, without recording them as new income. Its first boundary is ${nextCycleStartOf(todayString(), settings.monthStartDay)} so no two cycles share one History month. Monthly controls will return.`;
+  } else {
+    description = "Your current records and balances will continue in one ledger. Monthly rollover, statements, History, carry-forward, and recurring cycle entries will pause. Previous archived months stay safe.";
+  }
+  document.getElementById("cycle-mode-description").textContent = description;
+  document.getElementById("confirm-cycle-mode").textContent = toMonthly ? "Start monthly cycle" : "Use endless tracking";
   revealSurface(cycleModeModal);
 });
 document.getElementById("cancel-cycle-mode").addEventListener("click", () => {
   pendingCycleMode = null;
   concealSurface(cycleModeModal);
-  cycleEnabledToggle.focus();
+  trackingSelect.focus();
 });
 document.getElementById("confirm-cycle-mode").addEventListener("click", () => {
   if (pendingCycleMode === null) return;
-  const result = switchCycleMode(pendingCycleMode);
+  const fromCustom = trackingMode() === "custom";
+  const result = fromCustom
+    ? leaveCustomPeriod(pendingCycleMode)
+    : switchCycleMode(pendingCycleMode === "monthly");
   if (!result.ok) {
     cycleModeError.textContent = result.message;
     cycleModeError.classList.remove("hidden");
     return;
   }
+  if (fromCustom) afterModeChange();
   pendingCycleMode = null;
   concealSurface(cycleModeModal);
-  cycleEnabledToggle.focus();
+  trackingSelect.focus();
 });
 renderCycleModeUI();

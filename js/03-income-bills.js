@@ -60,6 +60,13 @@ function renderMonthLabel() {
      pushes it out one more month so the cycle on screen is not cut short.
      Recomputing the end from the setting would show the already-passed date
      instead of the boundary the rollover will actually use. */
+  /* A custom period still waiting for its dates ("ask me" after the last one
+     ended) has a start and nothing else. */
+  if (!data.cycleNext) {
+    const from = new Date(data.cycleStart + "T00:00:00").toLocaleString("default", { day: "numeric", month: "short" });
+    monthText.textContent = `From ${from} · no end date yet`;
+    return;
+  }
   const end = new Date(data.cycleNext + "T00:00:00");
   end.setDate(end.getDate() - 1);
   const endDate = `${end.getFullYear()}-${String(end.getMonth() + 1).padStart(2, "0")}-${String(end.getDate()).padStart(2, "0")}`;
