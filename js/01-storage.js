@@ -421,6 +421,17 @@ function repairSettingsShape(s) {
       if (s.customPeriod.end !== null && !isValidYmd(s.customPeriod.end)) { s.customPeriod.end = null; changed = true; }
     }
   }
+  /* A goal that cannot be read is dropped from the list rather than shown
+     with a made-up balance; a bad target date is only cleared. */
+  if (s.goals !== undefined) {
+    if (!Array.isArray(s.goals)) { s.goals = []; changed = true; }
+    else {
+      const good = s.goals.filter(g => isRecord(g) && isNonEmptyString(g.id) && isNonEmptyString(g.name) &&
+        Number.isFinite(Number(g.target)) && Number(g.target) > 0 && Number.isFinite(Number(g.saved)) && Number(g.saved) >= 0);
+      if (good.length !== s.goals.length) { s.goals = good; changed = true; }
+      good.forEach(g => { if (g.by !== undefined && g.by !== null && !isValidYmd(g.by)) { g.by = null; changed = true; } });
+    }
+  }
   if (changed) noteRepair(SETTINGS_KEY);
   return s;
 }
@@ -434,6 +445,13 @@ function repairDataShape(d) {
     } else {
       const good = d[field].filter(isRecord);
       if (good.length !== d[field].length) { d[field] = good; changed = true; }
+    }
+  }
+  if (d.goalMoves !== undefined) {
+    if (!Array.isArray(d.goalMoves)) { d.goalMoves = []; changed = true; }
+    else {
+      const good = d.goalMoves.filter(m => isRecord(m) && ["in", "out"].includes(m.type) && isValidAmount(m.amount));
+      if (good.length !== d.goalMoves.length) { d.goalMoves = good; changed = true; }
     }
   }
   if (d.walletData !== undefined && d.walletData !== null) {
@@ -481,8 +499,14 @@ function usableEndlessEntry(entry) {
    no cycleNext at all. An older app would treat such a period as a month -
    rolling it into the monthly History, or moving its end when the start day
    changes - so it must not open this data. Nothing stored is rewritten: a
-   version 1 record means exactly the same thing in version 2. */
-const SCHEMA_VERSION = 2;
+   version 1 record means exactly the same thing in version 2.
+
+   3 (v1.55.0): savings goals. Settings can hold goals with money in them, and
+   a month can record money moved into or out of a goal. An older app would
+   ignore both and show that money as gone from Available with nothing to
+   account for it, and could drop the goals when it saved settings. Nothing
+   stored is rewritten: a version 2 record means the same in version 3. */
+const SCHEMA_VERSION = 3;
 
 let settings = loadRecord(SETTINGS_KEY, null) || {
   showChart: true,
@@ -699,6 +723,7 @@ function monthHasContent(d) {
     (d.priority || []).length > 0 ||
     walletItemsCount(d) > 0 ||
     hasBudgets ||
+    (d.goalMoves || []).length > 0 ||
     (d.secondChoice || []).length > 0;
 }
 

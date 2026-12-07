@@ -8,7 +8,12 @@
 
    The invariant every function below has to preserve:
 
-     spent + inWallets + mainRemaining === totalIncome
+     spent + inWallets + inGoals + mainRemaining === totalIncome
+
+   inGoals is the net money moved into savings goals during this month (it is
+   negative when more came out of goals than went in). A goal's balance lives
+   in settings, outside the month, so it survives every rollover; the month
+   only records what moved, which is all its own books need.
 ========================= */
 
 (function (root, factory) {
@@ -98,6 +103,16 @@
       if (isRealAmount(v, false)) wallets[id] = v;
     });
     return { main: isRealAmount(main, d?.signedCarry === true) ? main : 0, wallets };
+  }
+
+  /* Savings goal movements recorded in a month: "in" took money from main
+     into a goal, "out" brought it back. Money in a goal is set aside, not
+     spent, so it never counts as spending or income. */
+  function goalNetOf(d) {
+    return ((d && Array.isArray(d.goalMoves)) ? d.goalMoves : []).reduce((sum, m) => {
+      if (!m) return sum;
+      return sum + (m.type === "in" ? moneyCents(m.amount) : m.type === "out" ? -moneyCents(m.amount) : 0);
+    }, 0) / 100;
   }
 
   // Bills listed but not yet ticked off - what is still owed this month.
@@ -236,6 +251,7 @@
   function monthHasActivity(d) {
     if (!d) return false;
     return (d.secondChoice || []).length > 0 ||
+      (Array.isArray(d.goalMoves) && d.goalMoves.length > 0) ||
       (d.priority || []).some(b => b && b.paid) ||
       Object.values(d.walletData || {}).some(wd => wd && (Number(wd.budget) > 0 || (wd.items || []).length > 0));
   }
@@ -381,6 +397,7 @@
     return {
       categories: result,
       inWallets: inWallets / 100,
+      inGoals: goalNetOf(d),
       spent: spent / 100,
       excess: excess / 100,
       totalIncome,
@@ -428,6 +445,8 @@
       remaining += i.type === "add" ? moneyCents(i.amount) : -moneyCents(i.amount);
     });
 
+    remaining -= moneyCents(goalNetOf(d));
+
     return (remaining === 0 ? 0 : remaining) / 100;
   }
 
@@ -443,7 +462,7 @@
   function reconciles(d, wallets, epsilon = 1e-9) {
     const t = monthTotalsOf(d, wallets);
     if (t.totalIncome === null) return true;
-    const sum = t.spent + t.inWallets + t.mainRemaining;
+    const sum = t.spent + t.inWallets + t.inGoals + t.mainRemaining;
     return Math.abs(sum - t.totalIncome) < epsilon;
   }
 
@@ -483,6 +502,7 @@
     MAX_AMOUNT,
     carryOverOf,
     carryInOf,
+    goalNetOf,
     unpaidPriorityOf,
     projectedRemainingOf,
     monthHasActivity,

@@ -122,6 +122,16 @@ function activityIndex() {
     }));
   });
 
+  // Money set aside in a savings goal, or brought back from one.
+  (Array.isArray(data.goalMoves) ? data.goalMoves : []).forEach(move => {
+    const name = (goalById(move.goalId) || {}).name || move.goalName || "Savings goal";
+    records.push({
+      name: move.type === "in" ? `Saved to ${name}` : `Taken from ${name}`, category: name,
+      amount: Number(move.amount) || 0, date: move.date, source: "main", sourceLabel: "Main balance",
+      type: "saving", direction: move.type === "in" ? -1 : 1
+    });
+  });
+
   (data.priority || []).filter(bill => bill.paid).forEach(bill => records.push({
     name: bill.name, category: bill.category || "Bills", amount: Number(bill.amount) || 0,
     date: bill.paidAt || bill.date, source: "main", sourceLabel: "Main balance", type: "bill", direction: -1
@@ -150,7 +160,7 @@ function activityAmountClass(record) {
 }
 
 function activityTypeLabel(type) {
-  return type === "bill" ? "Paid bill" : type === "returned" ? "money back" : type;
+  return type === "bill" ? "Paid bill" : type === "returned" ? "money back" : type === "saving" ? "savings goal" : type;
 }
 
 /* Recent means what has already happened. An entry dated after today is
@@ -365,6 +375,7 @@ function calculateRemaining(skipChart = false) {
   const incomeTotal = totalIncomeOf(data, allWallets());
   // Any set income counts, zero included - a spending-only cycle is started.
   const hasIncome = incomeTotal !== null;
+  renderGoals(hasIncome);
   setupMonth.classList.toggle("hidden", hasIncome);
   homeSummary.classList.toggle("hidden", !hasIncome && incomeInput.classList.contains("hidden"));
   cycleSummary.classList.toggle("hidden", !hasIncome);
@@ -935,3 +946,259 @@ if (appLoading) {
     setTimeout(() => appLoading.remove(), MOTION_FAST_MS);
   });
 }
+
+/* =========================
+   SAVINGS GOALS
+
+   A goal is a name, a target and an optional date. Its balance (goal.saved)
+   lives in settings, outside the month, so goal money survives every
+   rollover whatever "Carry balance forward" says. Moving money in or out is
+   also written to this month's goalMoves, which is how the month's own books
+   still add up: income = spent + in wallets + into goals + available.
+   Both writes go through runMoneyAction, so they are saved together or not at
+   all.
+========================= */
+
+const goalsSection = document.getElementById("goals-section");
+const goalsListEl = document.getElementById("goals-list");
+const goalModal = document.getElementById("goal-modal");
+const goalSheet = document.getElementById("goal-sheet");
+const goalDone = document.getElementById("goal-done");
+const goalAmountInput = document.getElementById("goal-amount");
+// A function, not a const: renderGoals can run before this file has finished loading.
+function maxGoals() { return 20; }
+let editingGoalId = null;   // null while creating, the goal's id while editing
+let openGoalId = null;      // the goal shown in the sheet
+
+function goalsList() { return Array.isArray(settings.goals) ? settings.goals : []; }
+function goalById(id) { return goalsList().find(g => g.id === id) || null; }
+function goalPct(g) {
+  const target = moneyCents(g.target);
+  return target > 0 ? Math.min(100, Math.floor(moneyCents(g.saved) * 100 / target)) : 0;
+}
+function goalMonthYear(ymd) {
+  return new Date(ymd + "T00:00:00").toLocaleString("en", { month: "short", year: "numeric" });
+}
+
+/* What it takes to get there. With a date, the amount to put away each month,
+   counting this month and the target's month; without one, what is left. */
+function goalHint(g, today = todayString()) {
+  const left = moneyCents(g.target) - moneyCents(g.saved);
+  if (left <= 0) return "Goal reached";
+  const togo = `${cur()} ${fmt(left / 100)} to go`;
+  if (!g.by) return togo;
+  if (g.by < today) return `${togo} · the target date has passed`;
+  const [ty, tm] = today.split("-").map(Number);
+  const [by, bm] = g.by.split("-").map(Number);
+  const months = (by * 12 + bm) - (ty * 12 + tm) + 1;
+  if (months <= 1) return `${cur()} ${fmt(left / 100)} more by ${periodShort(g.by)}`;
+  return `${cur()} ${fmt(Math.ceil(left / months) / 100)} a month to reach it by ${goalMonthYear(g.by)}`;
+}
+
+function goalRingHtml(g, large) {
+  const pct = goalPct(g);
+  return `<div class="goal-ring${large ? " goal-ring-large" : ""}${pct >= 100 ? " goal-ring-done" : ""}" style="--pct:${pct}" aria-hidden="true"><span>${pct >= 100 ? "✓" : pct + "%"}</span></div>`;
+}
+
+function renderGoals(monthStarted) {
+  // Looked up here rather than through the consts above, which may not exist yet.
+  const goalsSection = document.getElementById("goals-section");
+  const goalsListEl = document.getElementById("goals-list");
+  if (!goalsSection || !goalsListEl) return;
+  const goals = goalsList();
+  goalsSection.classList.toggle("hidden", !goals.length && !monthStarted);
+  const net = goalNetOf(data);
+  const monthLine = document.getElementById("goals-month");
+  const held = goals.reduce((sum, g) => sum + moneyCents(g.saved), 0) / 100;
+  const parts = [];
+  if (goals.length) parts.push(`${cur()} ${fmt(held)} saved in goals`);
+  if (moneyCents(net) > 0) parts.push(`${cur()} ${fmt(net)} put away ${settings.cycleEnabled === false ? "so far" : "this cycle"}`);
+  else if (moneyCents(net) < 0) parts.push(`${cur()} ${fmt(-net)} taken out ${settings.cycleEnabled === false ? "so far" : "this cycle"}`);
+  monthLine.textContent = parts.join(" · ");
+  monthLine.classList.toggle("hidden", !parts.length);
+  document.getElementById("add-goal-btn").classList.toggle("hidden", goals.length >= maxGoals());
+  if (!goals.length) {
+    goalsListEl.innerHTML = '<div class="empty-state-rich"><strong>Save for something</strong><p>Set a goal, like a trip or an emergency fund, and move money into it. It stays put when the month changes.</p><button class="empty-action" type="button">Start a goal</button></div>';
+    goalsListEl.querySelector("button").addEventListener("click", () => openGoalModal(null));
+    return;
+  }
+  goalsListEl.innerHTML = goals.map(g => `
+    <button type="button" class="goal-row" data-goal-id="${esc(g.id)}" aria-label="${esc(g.name)}: ${esc(cur())} ${fmt(g.saved)} of ${esc(cur())} ${fmt(g.target)}, ${goalPct(g)}%">
+      ${goalRingHtml(g)}
+      <span class="goal-row-main">
+        <strong>${esc(g.name)}</strong>
+        <span>${esc(cur())} ${fmt(g.saved)} of ${esc(cur())} ${fmt(g.target)}</span>
+        <small>${esc(goalHint(g))}</small>
+      </span>
+    </button>`).join("");
+}
+
+goalsListEl?.addEventListener("click", event => {
+  const row = event.target.closest(".goal-row");
+  if (row) openGoalSheet(row.dataset.goalId);
+});
+
+/* ---- New / edit ---- */
+function showGoalModalError(message) {
+  const el = document.getElementById("goal-modal-error");
+  el.textContent = message;
+  el.classList.toggle("hidden", !message);
+}
+function openGoalModal(id) {
+  const goal = id ? goalById(id) : null;
+  if (id && !goal) return;
+  if (!goal && goalsList().length >= maxGoals()) { appAlert(`You can have up to ${maxGoals()} goals.`); return; }
+  editingGoalId = goal ? goal.id : null;
+  document.getElementById("goal-modal-title").textContent = goal ? "Edit goal" : "New goal";
+  document.getElementById("confirm-goal").textContent = goal ? "Save" : "Create goal";
+  document.getElementById("goal-target-label").textContent = `Target amount (${cur()})`;
+  document.getElementById("goal-name").value = goal ? goal.name : "";
+  document.getElementById("goal-target").value = goal ? String(goal.target) : "";
+  const by = document.getElementById("goal-by");
+  by.value = goal && goal.by ? goal.by : "";
+  by.min = todayString();
+  document.getElementById("goal-modal-hint").textContent = "With a date, MoNy works out how much to put away each month.";
+  showGoalModalError("");
+  revealSurface(goalModal);
+}
+function closeGoalModal() {
+  editingGoalId = null;
+  concealSurface(goalModal);
+}
+document.getElementById("add-goal-btn")?.addEventListener("click", () => openGoalModal(null));
+document.getElementById("cancel-goal")?.addEventListener("click", closeGoalModal);
+document.getElementById("confirm-goal")?.addEventListener("click", () => {
+  const goal = editingGoalId ? goalById(editingGoalId) : null;
+  const name = document.getElementById("goal-name").value.trim().replace(/\s+/g, " ");
+  const targetEl = document.getElementById("goal-target");
+  const target = inputAmount(targetEl);
+  const by = document.getElementById("goal-by").value || null;
+  if (!name) { showGoalModalError("Give the goal a name."); return; }
+  if (goalsList().some(g => g.id !== editingGoalId && g.name.toLowerCase() === name.toLowerCase())) {
+    showGoalModalError("You already have a goal with that name."); return;
+  }
+  if (!isValidAmount(target)) { showGoalModalError(amountProblem(targetEl) || "Enter the amount you want to save."); return; }
+  if (by && !isValidYmd(by)) { showGoalModalError("Choose a real date, or leave it empty."); return; }
+  if (by && by < todayString() && by !== (goal && goal.by)) { showGoalModalError("The target date can't be in the past."); return; }
+  const ok = runMoneyAction(() => {
+    if (!Array.isArray(settings.goals)) settings.goals = [];
+    if (goal) {
+      const live = goalById(goal.id);
+      live.name = name; live.target = target; live.by = by;
+      if (moneyCents(live.saved) < moneyCents(target)) delete live.reachedAt;
+    } else {
+      settings.goals.push({ id: "g" + genWalletId().slice(1), name, target, by, saved: 0, createdAt: new Date().toISOString() });
+    }
+  });
+  if (!ok) { showGoalModalError("Couldn't save the goal. Your records are unchanged."); return; }
+  const wasEditing = !!goal;
+  closeGoalModal();
+  calculateRemaining(true);
+  if (wasEditing && openGoalId) renderGoalSheet();
+  showNotice(wasEditing ? "Goal updated" : `Goal "${name}" created`);
+});
+
+/* ---- The goal sheet ---- */
+function showGoalSheetError(message) {
+  const el = document.getElementById("goal-sheet-error");
+  el.textContent = message;
+  el.classList.toggle("hidden", !message);
+}
+function renderGoalSheet() {
+  const g = goalById(openGoalId);
+  if (!g) return;
+  document.getElementById("goal-sheet-ring").outerHTML = goalRingHtml(g, true).replace('class="goal-ring', 'id="goal-sheet-ring" class="goal-ring');
+  document.getElementById("goal-sheet-name").textContent = g.name;
+  document.getElementById("goal-sheet-figures").textContent =
+    `${cur()} ${fmt(g.saved)} of ${cur()} ${fmt(g.target)}` + (g.by ? ` · by ${periodShort(g.by)} ${g.by.slice(0, 4)}` : "");
+  document.getElementById("goal-sheet-hint").textContent = goalHint(g);
+  const main = getMainRemaining();
+  document.getElementById("goal-sheet-available").textContent = `Available to add: ${cur()} ${fmt(Math.max(main, 0))}`;
+  document.getElementById("goal-amount").placeholder = `0.00 (${cur()})`;
+  document.getElementById("goal-take-out").disabled = moneyCents(g.saved) <= 0;
+}
+function openGoalSheet(id) {
+  if (!goalById(id)) return;
+  openGoalId = id;
+  goalAmountInput.value = "";
+  showGoalSheetError("");
+  renderGoalSheet();
+  revealSurface(goalSheet);
+}
+function closeGoalSheet() {
+  openGoalId = null;
+  concealSurface(goalSheet);
+}
+document.getElementById("goal-close")?.addEventListener("click", closeGoalSheet);
+goalSheet?.addEventListener("click", event => { if (event.target === goalSheet) closeGoalSheet(); });
+goalModal?.addEventListener("click", event => { if (event.target === goalModal) closeGoalModal(); });
+
+function moveGoalMoney(type) {
+  const g = goalById(openGoalId);
+  if (!g) return;
+  const amount = inputAmount(goalAmountInput);
+  if (!isValidAmount(amount)) { showGoalSheetError(amountProblem(goalAmountInput) || "Enter an amount."); return; }
+  if (type === "in" && !hasEnough(getMainRemaining(), amount)) {
+    showGoalSheetError(`Only ${cur()} ${fmt(Math.max(getMainRemaining(), 0))} is available.`); return;
+  }
+  if (type === "out" && !hasEnough(g.saved, amount)) {
+    showGoalSheetError(`This goal holds ${cur()} ${fmt(g.saved)}.`); return;
+  }
+  const wasReached = moneyCents(g.saved) >= moneyCents(g.target);
+  const ok = runMoneyAction(() => {
+    const live = goalById(g.id);
+    if (!Array.isArray(data.goalMoves)) data.goalMoves = [];
+    data.goalMoves.push({ goalId: live.id, goalName: live.name, type, amount, date: new Date().toISOString() });
+    live.saved = (moneyCents(live.saved) + (type === "in" ? moneyCents(amount) : -moneyCents(amount))) / 100;
+    if (moneyCents(live.saved) >= moneyCents(live.target)) { if (!live.reachedAt) live.reachedAt = new Date().toISOString(); }
+    else delete live.reachedAt;
+  });
+  if (!ok) { showGoalSheetError("Couldn't save that. Your records are unchanged."); return; }
+  goalAmountInput.value = "";
+  showGoalSheetError("");
+  calculateRemaining();
+  renderGoalSheet();
+  const now = goalById(g.id);
+  if (type === "in" && !wasReached && moneyCents(now.saved) >= moneyCents(now.target)) {
+    closeGoalSheet();
+    celebrateGoal(now);
+  } else {
+    showNotice(type === "in" ? `${cur()} ${fmt(amount)} added to ${now.name}` : `${cur()} ${fmt(amount)} back in Available`);
+  }
+}
+document.getElementById("goal-add-money")?.addEventListener("click", () => moveGoalMoney("in"));
+document.getElementById("goal-take-out")?.addEventListener("click", () => moveGoalMoney("out"));
+document.getElementById("goal-edit")?.addEventListener("click", () => { if (openGoalId) openGoalModal(openGoalId); });
+
+/* Deleting never loses money: whatever the goal holds goes back to Available
+   first, recorded like any other take-out, in the same save. */
+document.getElementById("goal-delete")?.addEventListener("click", async () => {
+  const g = goalById(openGoalId);
+  if (!g) return;
+  const holds = moneyCents(g.saved) > 0;
+  const confirmed = await appConfirm(holds
+    ? `Delete "${g.name}"? The ${cur()} ${fmt(g.saved)} it holds goes back to Available.`
+    : `Delete "${g.name}"?`, { title: "Delete goal?", confirmLabel: "Delete" });
+  if (!confirmed || !goalById(g.id)) return;
+  const ok = runMoneyAction(() => {
+    const live = goalById(g.id);
+    if (moneyCents(live.saved) > 0) {
+      if (!Array.isArray(data.goalMoves)) data.goalMoves = [];
+      data.goalMoves.push({ goalId: live.id, goalName: live.name, type: "out", amount: moneyValue(live.saved), date: new Date().toISOString() });
+    }
+    settings.goals = settings.goals.filter(x => x.id !== live.id);
+  });
+  if (!ok) { showGoalSheetError("Couldn't delete the goal. Your records are unchanged."); return; }
+  closeGoalSheet();
+  calculateRemaining();
+  showNotice(holds ? `Goal deleted - ${cur()} ${fmt(g.saved)} back in Available` : "Goal deleted");
+});
+
+function celebrateGoal(g) {
+  document.getElementById("goal-done-title").textContent = "Goal reached!";
+  document.getElementById("goal-done-text").textContent = `You saved ${cur()} ${fmt(g.saved)} for ${g.name}. Well done.`;
+  goalDone.classList.remove("goal-done-play");
+  revealSurface(goalDone);
+  requestAnimationFrame(() => goalDone.classList.add("goal-done-play"));
+}
+document.getElementById("goal-done-ok")?.addEventListener("click", () => concealSurface(goalDone));

@@ -490,6 +490,10 @@ function resetData(target = data) {
   target.priorityLocked = false;
   target.walletData = {};
   target.secondChoice = [];
+  /* Savings goals keep what they hold: that money was really set aside, and
+     their balances live in settings. Only this month's record of moving it
+     goes, or the cleared month would show it leaving an empty balance. */
+  delete target.goalMoves;
 }
 
 const secretReset = document.getElementById("secret-reset");
@@ -508,6 +512,7 @@ function openResetMonth(source = "settings") {
     : customPeriodActive()
       ? "Clear income, bills, spending, and wallet balances for this period? Your settings, History, and period dates stay. A recovery copy is saved first."
       : `Clear income, bills, spending, and wallet balances for ${monthLabel(data.month)}? Your settings, archived months, and cycle dates stay. A recovery copy is saved first.`;
+  if ((settings.goals || []).length) document.getElementById("reset-modal-text").textContent += " Savings goals keep what they hold.";
   revealSurface(resetModal);
 }
 /* Mobile Safari does not reliably emit dblclick for a heading. Detect two
@@ -884,7 +889,7 @@ window.addEventListener("focus", comeBack);
          the start day, which would quietly reopen the ended cycle - and leave
          dialogs, Settings, History and Export working, so the user can free
          space or take a backup. The Home card retries on request. */
-      const frozen = target.closest?.(".tab-panel, #monthly-start-row, #custom-period-row, #tracking-mode-row") &&
+      const frozen = target.closest?.(".tab-panel, #monthly-start-row, #custom-period-row, #tracking-mode-row, #goal-sheet, #goal-modal") &&
         !target.closest("#backup-reminder, #rollover-blocked");
       if (frozen) {
         event.preventDefault(); event.stopImmediatePropagation();

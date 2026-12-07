@@ -4,6 +4,19 @@ What changed in each release of MoNy. Newest first. Your saved data is never
 reset by an update: every release below keeps existing records exactly as they
 were, and `tests/upgrade-from-old-version.test.js` checks that on every change.
 
+## v1.55.0 — 7 Dec 2026
+
+- **Savings goals.** A Goals card on Home: name a goal, set a target and an
+  optional date, and move money into it. Money in a goal leaves Available but
+  doesn't count as spending, stays put when the month changes, and the date
+  gives a "how much a month" hint. Reaching the target is celebrated. Deleting
+  a goal returns its money to Available.
+- **What's new card.** After an update that brings a new feature, a card says
+  what it is, with **Show me** to go straight to it or **Skip**. Fixes and
+  small tweaks keep the small "MoNy updated" notice instead.
+- Data format version 3. Existing records are not changed by this; the label
+  only stops an older copy of MoNy from opening data that has goals in it.
+
 ## v1.54.1 — 29 Nov 2026
 
 - The "Last day" date box in the custom period sheet no longer sticks out past the edge of the sheet on iPhone.

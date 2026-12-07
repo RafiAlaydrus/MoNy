@@ -368,6 +368,11 @@ function validateMonthData(d, scope) {
   if (d.recurringSlots !== undefined && !(Number.isInteger(d.recurringSlots) && d.recurringSlots >= 0)) {
     return `${scope}'s recurring entry count is invalid.`;
   }
+  if (d.goalMoves !== undefined && (!Array.isArray(d.goalMoves) || d.goalMoves.some(m =>
+    !isRecord(m) || !["in", "out"].includes(m.type) || !isFiniteAmount(m.amount) ||
+    !isNonEmptyString(m.goalId) || !isNonEmptyString(m.goalName) || !isValidStoredDate(m.date)))) {
+    return `${scope}'s savings goal entries are malformed.`;
+  }
   return null;
 }
 
@@ -404,6 +409,14 @@ function validateSettings(settings) {
         !(plan.end === null || isValidYmd(plan.end)) || (plan.notice !== undefined && typeof plan.notice !== "string")) {
       return "That file's custom period is malformed.";
     }
+  }
+  if (settings.goals !== undefined) {
+    if (!Array.isArray(settings.goals) || settings.goals.some(g =>
+      !isRecord(g) || !isNonEmptyString(g.id) || !isNonEmptyString(g.name) || !isFiniteAmount(g.target) ||
+      !isFiniteAmount(g.saved, true) || !(g.by === undefined || g.by === null || isValidYmd(g.by)))) {
+      return "That file's savings goals are malformed.";
+    }
+    if (new Set(settings.goals.map(g => g.id)).size !== settings.goals.length) return "That file's savings goals are malformed.";
   }
   if (settings.sortOrder !== undefined && !["oldest", "newest"].includes(settings.sortOrder)) {
     return "That file's transaction sort order is invalid.";
@@ -618,6 +631,11 @@ function renderBackupPreview(element, backup) {
   const endlessSaved = (backup.endlessArchive || []).length - customSaved;
   if (customSaved) rows.push(["Custom periods", customSaved]);
   if (endlessSaved) rows.push(["Endless periods", endlessSaved]);
+  const fileGoals = Array.isArray(backup.settings?.goals) ? backup.settings.goals : [];
+  if (fileGoals.length) {
+    const held = fileGoals.reduce((sum, g) => sum + moneyCents(g.saved), 0) / 100;
+    rows.push(["Savings goals", `${fileGoals.length} · ${backup.settings.currency || cur()} ${fmt(held, backup.settings.currency || cur())}`]);
+  }
   element.innerHTML = rows.map(([label, value]) =>
     `<div class="setting-row"><span>${esc(label)}</span><strong>${esc(value)}</strong></div>`
   ).join("");

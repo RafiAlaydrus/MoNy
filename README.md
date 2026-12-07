@@ -26,6 +26,7 @@ your own phone.
 14. [Carrying money into a new month](#carrying-money-into-a-new-month)
 15. [Endless tracking](#endless-tracking)
     - [Custom period](#custom-period)
+    - [Savings goals](#savings-goals)
 16. [Month history](#month-history)
 17. [Settings](#settings)
 18. [Backing up and moving your data](#backing-up-and-moving-your-data)
@@ -156,6 +157,11 @@ still reached from the icons in the header, on any tab.
 - **Endless tracking** — turn monthly cycles off and keep one continuous ledger
 - **Custom period** — choose your own dates (e.g. 29 Nov – 31 Dec); when it
   ends it is saved to History and the next step is your choice
+- **Savings goals** — save toward something with a progress ring, an optional
+  target date and a "how much a month" hint; goal money stays put when the
+  month changes
+- **What's new card** — after an update that adds a feature, a card says what
+  it is and can take you straight to it (fixes never show it)
 - **Carry your leftover balance forward** into the new month automatically,
   both your main balance and every wallet
 - **Projected balance** — see what you'll have left once every unpaid bill
@@ -628,6 +634,27 @@ month simply starts at zero.
 
 Each history entry shows a "Brought forward" line so you can always see
 where a month's opening balance came from.
+
+---
+
+## Savings goals
+
+The **Goals** card on Home holds what you're saving for. Tap **+ New goal**,
+give it a name and a target, and optionally a target date.
+
+- Tap a goal to **Add money** or **Take out**. Adding takes the money from
+  Available; it is set aside, not spent, so your Spent figure and chart don't
+  change. Taking out puts it back in Available.
+- With a target date, the goal shows how much to put away each month to make
+  it, counting this month and the target's month.
+- Goal money stays in the goal when a month or period ends, whether or not
+  "Carry balance forward" is on.
+- Reaching the target shows a short celebration (a calm one if your phone is
+  set to reduce motion).
+- **Delete** a goal and whatever it holds goes back to Available first, so no
+  money is lost.
+- Goals are in your backup file, and moving money in or out appears in Recent
+  Activity as a savings goal entry.
 
 ---
 

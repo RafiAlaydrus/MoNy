@@ -4,7 +4,7 @@ const { serve, reporter, openApp, KEY, baseSettings, baseMonth, ymd, today } = r
 const { TMP: SP, ROOT, BASELINE, oldTree } = require('./lib');
 const grab = p => p.evaluate(() => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); o[k] = localStorage.getItem(k); } return o; });
 // The data format version this app writes (SCHEMA_VERSION in js/01-storage.js).
-const V = 2;
+const V = 3;
 const S = (p, k) => p.evaluate(k => JSON.parse(localStorage.getItem(k)), k);
 (async () => {
   const { server, base } = await serve(); const b = await chromium.launch(); const { check, done } = reporter();

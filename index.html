@@ -119,6 +119,18 @@
     <button id="updated-ok" type="button">OK</button>
   </div>
 
+  <!-- WHAT'S NEW. Shown once after an update that brings a new feature (never
+       for fixes or small tweaks, which keep the small notice above). Filled
+       in by pwa.js from its WHATS_NEW list. -->
+  <div id="whats-new" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="whats-new-title">
+    <div class="modal-card whats-new-card">
+      <span class="section-eyebrow">New in MoNy</span>
+      <h3 id="whats-new-title">What's new</h3>
+      <div id="whats-new-list" class="whats-new-list"></div>
+      <div class="modal-actions"><button id="whats-new-skip" type="button">Skip</button></div>
+    </div>
+  </div>
+
   <div id="app-loading" class="app-loading" role="status" aria-label="Loading your money overview">
     <div class="loading-shell" aria-hidden="true">
       <span class="skeleton skeleton-title"></span>
@@ -237,7 +249,7 @@
               <button id="replay-tutorial-btn" class="setting-btn-action" type="button">Replay tutorial</button>
             </section>
             </div>
-            <div class="setting-version">v1.54.1</div>
+            <div class="setting-version">v1.55.0</div>
             <div class="modal-actions settings-modal-actions"><button id="close-settings" type="button">Done</button></div>
             </div>
           </div>
@@ -375,6 +387,18 @@
         <p id="income-edit-note" class="income-edit-note hidden"></p>
       </div>
 
+    </section>
+
+    <!-- SAVINGS GOALS. Built by renderGoals(). A goal's balance is kept in
+         settings, outside the month, so it carries through every rollover;
+         money moved in leaves Available without counting as spending. -->
+    <section id="goals-section" class="recent-section goals-section hidden" aria-labelledby="goals-title">
+      <div class="section-heading-row">
+        <div><span class="section-eyebrow">Savings</span><h3 id="goals-title">Goals</h3></div>
+        <button id="add-goal-btn" class="text-button" type="button">+ New goal</button>
+      </div>
+      <p id="goals-month" class="goals-month hidden"></p>
+      <div id="goals-list" class="goals-list"></div>
     </section>
 
     <!-- Shown about once a month by renderBackupReminder(). The records live
@@ -701,6 +725,7 @@
           <option value="income">Income</option>
           <option value="returned">Money back</option>
           <option value="transfer">Transfers</option>
+          <option value="saving">Savings goals</option>
           <option value="bill">Paid bills</option>
         </select>
         <select id="activity-source" aria-label="Filter by source">
@@ -772,6 +797,59 @@
         <button id="cancel-period" type="button">Cancel</button>
         <button id="confirm-period" type="button">Start period</button>
       </div>
+    </div>
+  </div>
+
+  <!-- NEW / EDIT SAVINGS GOAL -->
+  <div id="goal-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="goal-modal-title">
+    <div class="modal-card">
+      <h3 id="goal-modal-title">New goal</h3>
+      <label class="period-field" for="goal-name"><span>What are you saving for?</span><input type="text" id="goal-name" class="modal-input" maxlength="40" placeholder="e.g. Japan trip" autocomplete="off" /></label>
+      <label class="period-field" for="goal-target"><span id="goal-target-label">Target amount</span><input type="number" inputmode="decimal" id="goal-target" class="modal-input" placeholder="0.00" /></label>
+      <label class="period-field" for="goal-by"><span>Target date (optional)</span><input type="date" id="goal-by" class="modal-input" /></label>
+      <p id="goal-modal-hint" class="modal-hint"></p>
+      <p id="goal-modal-error" class="modal-error hidden" role="alert"></p>
+      <div class="modal-actions">
+        <button id="cancel-goal" type="button">Cancel</button>
+        <button id="confirm-goal" type="button">Create goal</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ONE SAVINGS GOAL: add money, take it out, edit or delete. -->
+  <div id="goal-sheet" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="goal-sheet-name">
+    <div class="modal-card goal-sheet-card">
+      <div class="goal-sheet-head">
+        <div id="goal-sheet-ring" class="goal-ring goal-ring-large" aria-hidden="true"></div>
+        <div class="goal-sheet-title">
+          <h3 id="goal-sheet-name"></h3>
+          <p id="goal-sheet-figures"></p>
+        </div>
+      </div>
+      <p id="goal-sheet-hint" class="modal-hint"></p>
+      <label class="period-field" for="goal-amount"><span>Amount</span><input type="number" inputmode="decimal" id="goal-amount" class="modal-input" placeholder="0.00" /></label>
+      <p id="goal-sheet-available" class="modal-hint"></p>
+      <p id="goal-sheet-error" class="modal-error hidden" role="alert"></p>
+      <div class="goal-money-actions">
+        <button id="goal-take-out" type="button">Take out</button>
+        <button id="goal-add-money" class="primary" type="button">Add money</button>
+      </div>
+      <div class="goal-sheet-links">
+        <button id="goal-edit" class="text-button" type="button">Edit</button>
+        <button id="goal-delete" class="text-button danger-text" type="button">Delete</button>
+        <button id="goal-close" class="text-button" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shown once, the moment a goal reaches its target. -->
+  <div id="goal-done" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="goal-done-title">
+    <div class="modal-card goal-done-card">
+      <div class="goal-done-burst" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+      <div class="goal-done-badge" aria-hidden="true">🎉</div>
+      <h3 id="goal-done-title">Goal reached!</h3>
+      <p id="goal-done-text"></p>
+      <div class="modal-actions"><button id="goal-done-ok" class="primary" type="button">Nice</button></div>
     </div>
   </div>
 

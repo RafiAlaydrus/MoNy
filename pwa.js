@@ -9,23 +9,67 @@
   const SEEN_VERSION_KEY = "mony-seen-version";
   const UNACKNOWLEDGED_KEY = "mony-update-unacknowledged";
   const UPDATING_FROM_KEY = "mony-updating-from";
+  const WHATS_NEW_KEY = "mony-whats-new";
   const currentVersion = (document.querySelector(".setting-version")?.textContent || "").trim();
+
+  /* WHAT'S NEW
+     Only releases that bring a NEW FEATURE go in this list - never a bug fix
+     or a small tweak, which keep the small "MoNy updated" notice instead.
+     Newest last. `tab` is the tab "Show me" opens and `spot` the part of it
+     to scroll to and highlight. Someone who skipped several releases sees
+     every feature they missed, in one card. */
+  const WHATS_NEW = [
+    {
+      version: "v1.55.0",
+      title: "Savings goals",
+      text: "Save toward a trip, a phone or an emergency fund. Move money into a goal and it stays put when the month changes. Add a date and MoNy tells you how much to put away each month.",
+      tab: "home",
+      spot: "#goals-section"
+    }
+  ];
+  const versionParts = v => String(v || "").replace(/^v/, "").split(".").map(n => parseInt(n, 10) || 0);
+  function versionAfter(a, b) {
+    const x = versionParts(a), y = versionParts(b);
+    for (let i = 0; i < Math.max(x.length, y.length); i++) {
+      if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0);
+    }
+    return false;
+  }
+  // The features released after `from`, up to and including `to`.
+  function featuresBetween(from, to) {
+    if (!from || !to) return [];
+    return WHATS_NEW.filter(f => versionAfter(f.version, from) && !versionAfter(f.version, to));
+  }
+  window.MoNyWhatsNew = { list: WHATS_NEW, featuresBetween, versionAfter };
+
   (function announceUpdate() {
     const updated = document.getElementById("updated-banner");
     if (!updated || !currentVersion) return;
-    let seen = null, from = null, pending = null;
+    let seen = null, from = null, pending = null, waiting = null;
     try {
       seen = localStorage.getItem(SEEN_VERSION_KEY);
       pending = localStorage.getItem(UNACKNOWLEDGED_KEY);
+      waiting = localStorage.getItem(WHATS_NEW_KEY);
       from = sessionStorage.getItem(UPDATING_FROM_KEY);
       sessionStorage.removeItem(UPDATING_FROM_KEY);
     } catch (_) { /* storage unavailable: nothing to compare */ }
     const changed = (seen && seen !== currentVersion) || (from && from !== currentVersion);
+    const features = changed ? featuresBetween(seen && seen !== currentVersion ? seen : from, currentVersion) : [];
+    let shownVersions = [];
+    try { shownVersions = JSON.parse(waiting || "[]"); if (!Array.isArray(shownVersions)) shownVersions = []; } catch (_) { shownVersions = []; }
     try {
-      if (changed) localStorage.setItem(UNACKNOWLEDGED_KEY, currentVersion);
+      if (features.length) {
+        // A feature update is announced by the card, not the small notice.
+        shownVersions = [...new Set([...shownVersions, ...features.map(f => f.version)])];
+        localStorage.setItem(WHATS_NEW_KEY, JSON.stringify(shownVersions));
+        localStorage.removeItem(UNACKNOWLEDGED_KEY);
+        pending = null;
+      } else if (changed) localStorage.setItem(UNACKNOWLEDGED_KEY, currentVersion);
       localStorage.setItem(SEEN_VERSION_KEY, currentVersion);
     } catch (_) { /* the notice still shows for this launch */ }
-    if (!changed && pending !== currentVersion) return;
+    const cardFeatures = WHATS_NEW.filter(f => shownVersions.includes(f.version));
+    if (cardFeatures.length) { showWhatsNew(cardFeatures); return; }
+    if (!(changed && !features.length) && pending !== currentVersion) return;
     document.getElementById("updated-text").textContent = `You're now on ${currentVersion}. Your records are unchanged.`;
     updated.classList.remove("hidden");
     document.getElementById("updated-ok").addEventListener("click", () => {
@@ -33,6 +77,57 @@
       try { localStorage.removeItem(UNACKNOWLEDGED_KEY); } catch (_) { /* hidden for now anyway */ }
     });
   })();
+
+  /* The card waits until the app is on screen and nothing else is open - the
+     tutorial, a dialog, the "this tab is locked" screen - and stays across
+     reloads until Show me or Skip is tapped. */
+  function showWhatsNew(features) {
+    const card = document.getElementById("whats-new");
+    const list = document.getElementById("whats-new-list");
+    if (!card || !list) return;
+    const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const newest = features.slice().reverse();
+    document.getElementById("whats-new-title").textContent = newest.length === 1 ? newest[0].title : "What's new";
+    list.innerHTML = newest.map((f, i) => `
+      <div class="whats-new-item">
+        ${newest.length > 1 ? `<strong>${esc(f.title)}</strong>` : ""}
+        <p>${esc(f.text)}</p>
+        <button type="button" class="whats-new-go" data-index="${i}">Show me</button>
+      </div>`).join("");
+    const ui = window.MoNyUI || {};
+    const finish = () => {
+      try { localStorage.removeItem(WHATS_NEW_KEY); } catch (_) { /* closes for now anyway */ }
+      if (ui.concealSurface) ui.concealSurface(card); else card.classList.add("hidden");
+    };
+    document.getElementById("whats-new-skip").onclick = finish;
+    list.onclick = event => {
+      const button = event.target.closest(".whats-new-go");
+      if (!button) return;
+      const feature = newest[Number(button.dataset.index)];
+      finish();
+      goTo(feature);
+    };
+    const ready = () => typeof window.showTab === "function" && !document.getElementById("app-loading") &&
+      !document.querySelector(".modal:not(.hidden), #session-blocker:not(.hidden)");
+    (function wait() {
+      if (!ready()) { setTimeout(wait, 500); return; }
+      if (ui.revealSurface) ui.revealSurface(card); else card.classList.remove("hidden");
+    })();
+  }
+
+  function goTo(feature) {
+    try { if (feature.tab) window.showTab(feature.tab); } catch (_) { /* stay where we are */ }
+    setTimeout(() => {
+      const spot = feature.spot && document.querySelector(feature.spot);
+      if (!spot || spot.classList.contains("hidden")) return;
+      const reduce = window.MoNyUI && window.MoNyUI.prefersReducedMotion && window.MoNyUI.prefersReducedMotion();
+      spot.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+      spot.classList.remove("whats-new-spot");
+      void spot.offsetWidth;
+      spot.classList.add("whats-new-spot");
+      setTimeout(() => spot.classList.remove("whats-new-spot"), 2600);
+    }, 350);
+  }
 
   const banner = document.getElementById("update-banner");
   const message = banner.querySelector("span");
