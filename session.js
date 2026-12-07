@@ -99,8 +99,22 @@
       block("Safe editing requires a browser with tab locking. Open MoNy over HTTPS in a current Safari, Chrome, Firefox, or Edge browser.");
       return;
     }
+    /* After a reload - which is how an update installs - the page being
+       replaced can still be holding the editing lock for a moment, on iPhone
+       especially. Asking only once found it taken and showed "already open in
+       another tab" after every update. So a reload waits up to 3 seconds for
+       the old page to let go; opening MoNy in a genuine second tab is not a
+       reload and is still paused straight away. */
+    let reloaded = false;
     try {
-      await navigator.locks.request("monthly-money-tracker-editor", { ifAvailable: true }, async lock => {
+      reloaded = sessionStorage.getItem("mony-updating-from") !== null ||
+        (performance.getEntriesByType?.("navigation")[0] || {}).type === "reload";
+    } catch (_) { /* treat it as a fresh open */ }
+    const wait = reloaded && typeof AbortController === "function" ? new AbortController() : null;
+    const giveUp = wait ? setTimeout(() => wait.abort(), 3000) : null;
+    try {
+      await navigator.locks.request("monthly-money-tracker-editor", wait ? { signal: wait.signal } : { ifAvailable: true }, async lock => {
+        clearTimeout(giveUp);
         if (!lock) {
           block("MoNy is already open in another tab or window. Use that tab, or close it and select Reload here. Only one tab can edit your records at a time.");
           return;
@@ -123,7 +137,12 @@
         // Held for this document's lifetime; closing/reloading releases it.
         await new Promise(() => {});
       });
-    } catch (_) {
+    } catch (err) {
+      // Waited after a reload and the lock never came free: another tab really has it.
+      if (err && err.name === "AbortError") {
+        block("MoNy is already open in another tab or window. Use that tab, or close it and select Reload here. Only one tab can edit your records at a time.");
+        return;
+      }
       block("This browser could not secure your records for editing. Reload to try again.");
     }
   }

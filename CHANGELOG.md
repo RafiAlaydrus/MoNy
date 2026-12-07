@@ -8,6 +8,10 @@ were, and `tests/upgrade-from-old-version.test.js` checks that on every change.
 
 - Haptics on iPhone: the tick is now made the way iOS actually answers (a fresh
   hidden switch each time), as the first version gave no feedback there.
+- After an update, MoNy no longer stops on "Editing paused - already open in
+  another tab". The page being replaced could still hold the one-tab editing
+  lock for a moment; a reload now waits up to 3 seconds for it. A real second
+  tab is still paused straight away.
 
 ## v1.56.0 — 7 Dec 2026
 
