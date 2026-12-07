@@ -81,19 +81,9 @@ function playMotion(el, className, competing = []) {
    or classes when the user taps quickly. Every decorative effect comes through
    this helper, so reduced-motion users keep the exact same app behaviour. */
 function celebrateForm(form) {
-  haptic(12);
   playTransient(form, "form-success", 380);
   const action = form?.querySelector("[data-edit='primary'], #add-priority");
   playTransient(action, "action-success", 300);
-}
-
-/* A short tap of vibration on phones that support it (Android). iOS Safari
-   has no vibration API, so this is silently a no-op there, and it is never
-   the only feedback - every call sits beside a visible change. */
-function haptic(pattern = 10) {
-  try {
-    if (typeof navigator.vibrate === "function") navigator.vibrate(pattern);
-  } catch (_) { /* optional feedback only */ }
 }
 
 /* Swipe down to close, for the phone-sized modal sheets. Only starts when the
@@ -129,7 +119,6 @@ function attachSwipeDismiss(card, canStart, onDismiss) {
     dragging = false;
     card.style.transition = "";
     if (dy > 90) {
-      haptic(8);
       onDismiss();
       /* A dialog is hidden by its own close animation, which overrides this
          inline offset while it runs. Clear it afterwards, or the next open
@@ -741,7 +730,6 @@ function hideUndo() {
 
 undoBtn.addEventListener("click", () => {
   if (undoTimeout) { clearTimeout(undoTimeout); undoTimeout = null; }
-  haptic(8);
 
   const entry = undoStack.pop();
   if (entry && entry.token === undoToken() && typeof entry.onUndo === "function") entry.onUndo();

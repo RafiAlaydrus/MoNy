@@ -391,7 +391,6 @@ function buildPriorityItem(bill) {
       li.classList.toggle("is-paid", bill.paid);
       // A bill that is now paid is no longer overdue.
       li.querySelector(".bill-meta").innerHTML = billMetaHtml(bill);
-      haptic(bill.paid ? 12 : 6);
       saveData();
       calculateRemaining();
     };
@@ -491,7 +490,6 @@ function attachSwipeToDelete(wrapper, el, onDelete) {
       wrapper.style.transition = "max-height 200ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 120ms ease";
       wrapper.style.maxHeight = "0";
       wrapper.style.overflow = "hidden";
-      haptic(15);
       onDelete();
     } else {
       /* Not far enough - spring back. */

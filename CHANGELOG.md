@@ -4,6 +4,12 @@ What changed in each release of MoNy. Newest first. Your saved data is never
 reset by an update: every release below keeps existing records exactly as they
 were, and `tests/upgrade-from-old-version.test.js` checks that on every change.
 
+## v1.56.2 — 7 Dec 2026
+
+- Haptics removed completely: no buzz or tick on any tap, the Settings switch
+  is gone, and the Haptics What's new card no longer appears. Records are
+  unchanged.
+
 ## v1.56.1 — 7 Dec 2026
 
 - Haptics on iPhone: the tick is now made the way iOS actually answers (a fresh

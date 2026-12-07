@@ -243,7 +243,6 @@ function makeRowDeletable(row, onDelete) {
     if (dx < -70) {
       row.style.transform = "translateX(-100%)";
       row.style.opacity = "0";
-      haptic(15);
       onDelete();
     } else {
       row.style.transform = "translateX(0)";
@@ -721,7 +720,6 @@ function buildWalletSection(wallet) {
       amountInput.value = "";
       dateInput.value = "";
       dateInput.classList.add("is-empty");
-      haptic(12);
     });
   });
   [nameInput, amountInput, dateInput].forEach(el => {

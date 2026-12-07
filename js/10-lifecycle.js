@@ -639,7 +639,6 @@ confirmResetBtn.addEventListener("click", () => {
       pullSpinner.classList.remove("is-pulling");
       indicator.style.opacity = "1";
       app.style.transform = "translateY(40px)";
-      haptic(10);
       /* Refreshes in place instead of reloading the page: picks up a new
          cycle if one has started, redraws every figure, and asks for an app
          update. A reload threw away scroll position and flashed the loading
