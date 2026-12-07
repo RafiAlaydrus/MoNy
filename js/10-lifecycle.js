@@ -354,7 +354,7 @@ function topVisibleModal() {
    too. Shared by Escape and the swipe-down gesture. */
 function dismissModal(modal) {
   const close = modal.querySelector(
-    "[id^='cancel-'], #activity-close, #close-category-panel, #close-recurring"
+    "[id^='cancel-'], #activity-close, #close-category-panel, #close-recurring, #whats-new-skip"
   );
   if (close) close.click();
   else concealSurface(modal);
@@ -366,7 +366,8 @@ function dismissModal(modal) {
 const phoneSheetQuery = window.matchMedia ? window.matchMedia("(max-width: 600px)") : null;
 document.querySelectorAll(".modal > .modal-card").forEach(card => {
   const modal = card.parentElement;
-  if ([tutorialOverlay, tutorialExit, onboardingWelcome, document.getElementById("session-blocker")].includes(modal)) return;
+  // The What's new card floats rather than rising as a sheet, so it is not swiped away either.
+  if ([tutorialOverlay, tutorialExit, onboardingWelcome, document.getElementById("session-blocker"), document.getElementById("whats-new")].includes(modal)) return;
   attachSwipeDismiss(card,
     () => !!phoneSheetQuery?.matches && topVisibleModal() === modal,
     () => {

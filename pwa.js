@@ -24,7 +24,33 @@
       title: "Savings goals",
       text: "Save toward a trip, a phone or an emergency fund. Move money into a goal and it stays put when the month changes. Add a date and MoNy tells you how much to put away each month.",
       tab: "home",
-      spot: "#goals-section"
+      spot: "#goals-section",
+      // Drawn for this release. Inline SVG, so it works offline and costs no extra file.
+      art: `<svg viewBox="0 0 320 160" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A savings ring filling up, with a stack of coins and a flag at the finish">
+        <defs>
+          <linearGradient id="wn-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0a6fe0"/><stop offset="1" stop-color="#21a38a"/></linearGradient>
+          <linearGradient id="wn-coin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#f2b631"/></linearGradient>
+        </defs>
+        <rect width="320" height="160" fill="url(#wn-bg)"/>
+        <circle cx="40" cy="30" r="50" fill="#fff" opacity=".07"/><circle cx="292" cy="146" r="64" fill="#fff" opacity=".07"/>
+        <g fill="#fff" opacity=".9"><path d="M58 112l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/><path d="M262 38l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path d="M226 120l1.5 3.5 3.5 1.5-3.5 1.5-1.5 3.5-1.5-3.5-3.5-1.5 3.5-1.5z"/></g>
+        <g transform="translate(160 80)">
+          <circle r="44" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="12"/>
+          <circle r="44" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" stroke-dasharray="207 277" transform="rotate(-90)"/>
+          <text y="7" text-anchor="middle" font-family="-apple-system, system-ui, sans-serif" font-size="22" font-weight="700" fill="#fff">75%</text>
+        </g>
+        <g transform="translate(88 82)">
+          <ellipse cx="0" cy="38" rx="20" ry="6" fill="#c98d12"/><rect x="-20" y="30" width="40" height="8" fill="url(#wn-coin)"/><ellipse cx="0" cy="30" rx="20" ry="6" fill="#ffe8a3"/>
+          <ellipse cx="0" cy="26" rx="20" ry="6" fill="#c98d12"/><rect x="-20" y="18" width="40" height="8" fill="url(#wn-coin)"/><ellipse cx="0" cy="18" rx="20" ry="6" fill="#ffe8a3"/>
+          <ellipse cx="0" cy="14" rx="20" ry="6" fill="#c98d12"/><rect x="-20" y="6" width="40" height="8" fill="url(#wn-coin)"/><ellipse cx="0" cy="6" rx="20" ry="6" fill="#ffe8a3"/>
+          <g transform="translate(6 -26)"><circle r="14" fill="url(#wn-coin)" stroke="#c98d12" stroke-width="2"/><circle r="8" fill="none" stroke="#c98d12" stroke-width="1.5" opacity=".7"/></g>
+        </g>
+        <g transform="translate(232 56)">
+          <rect x="0" y="0" width="4" height="66" rx="2" fill="#fff"/>
+          <path d="M4 2h34l-8 10 8 10H4z" fill="#ffd60a"/>
+          <ellipse cx="2" cy="66" rx="16" ry="4" fill="#000" opacity=".15"/>
+        </g>
+      </svg>`
     }
   ];
   const versionParts = v => String(v || "").replace(/^v/, "").split(".").map(n => parseInt(n, 10) || 0);
@@ -88,6 +114,8 @@
     const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     const newest = features.slice().reverse();
     document.getElementById("whats-new-title").textContent = newest.length === 1 ? newest[0].title : "What's new";
+    const art = document.getElementById("whats-new-art");
+    if (art) { art.innerHTML = newest[0].art || ""; art.classList.toggle("hidden", !newest[0].art); }
     list.innerHTML = newest.map((f, i) => `
       <div class="whats-new-item">
         ${newest.length > 1 ? `<strong>${esc(f.title)}</strong>` : ""}

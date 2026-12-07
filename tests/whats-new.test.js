@@ -2,7 +2,8 @@
    never for a fix, never on a fresh install. "Show me" takes the user to the
    feature, "Skip" just closes it, and either way it does not come back. */
 const { chromium } = require('playwright');
-const { serve, reporter, openApp, KEY, baseSettings, baseMonth } = require('./lib');
+const { serve, reporter, openApp, KEY, baseSettings, baseMonth, ROOT } = require('./lib');
+const CURRENT = require('fs').readFileSync(require('path').join(ROOT, 'index.html'), 'utf8').match(/setting-version">(v[0-9.]+)/)[1];
 
 (async () => {
   const { server, base } = await serve(); const b = await chromium.launch(); const { check, done } = reporter();
@@ -29,6 +30,15 @@ const { serve, reporter, openApp, KEY, baseSettings, baseMonth } = require('./li
     const r = await openApp(b, base, { seed: seed('v1.54.1') }); await r.p.waitForTimeout(800); const s = await state(r.p);
     await r.ctx.close();
     return s.card && s.title === 'Savings goals' && !s.banner && s.key === '["v1.55.0"]' && !r.errs.length ? `card: "${s.title}"` : 'FAILED: ' + JSON.stringify({ s, errs: r.errs });
+  });
+
+  await check('it floats in the middle of the screen with the picture on top, and a swipe down does not dismiss it', async () => {
+    const r = await openApp(b, base, { seed: seed('v1.54.1') }); await r.p.waitForTimeout(900);
+    const box = await r.p.evaluate(() => { const c = document.querySelector('#whats-new .modal-card').getBoundingClientRect(); const a = document.querySelector('#whats-new-art svg')?.getBoundingClientRect(); return { top: c.top, bottom: c.bottom, h: innerHeight, artTop: a ? a.top - c.top : null, artW: a ? Math.round(a.width - c.width) : null }; });
+    await r.p.mouse.move(195, box.top + 30); await r.p.mouse.down(); await r.p.mouse.move(195, box.top + 300, { steps: 8 }); await r.p.mouse.up(); await r.p.waitForTimeout(500);
+    const s = await state(r.p); await r.ctx.close();
+    const floating = box.bottom < box.h - 24 && box.top > 24 && box.artTop !== null && box.artTop <= 1 && Math.abs(box.artW) <= 2;
+    return floating && s.card ? `card ${Math.round(box.top)}-${Math.round(box.bottom)} of ${box.h}, picture full width on top` : 'FAILED: ' + JSON.stringify({ box, card: s.card });
   });
 
   await check('"Show me" opens Home at the Goals card and highlights it; the card never comes back', async () => {
@@ -62,8 +72,13 @@ const { serve, reporter, openApp, KEY, baseSettings, baseMonth } = require('./li
 
   await check('a fresh install and an already-current install see no card', async () => {
     const r1 = await openApp(b, base, { seed: seed() }); await r1.p.waitForTimeout(800); const a = await state(r1.p); await r1.ctx.close();
-    const r2 = await openApp(b, base, { seed: seed('v1.55.0') }); await r2.p.waitForTimeout(800); const c = await state(r2.p); await r2.ctx.close();
+    const r2 = await openApp(b, base, { seed: seed(CURRENT) }); await r2.p.waitForTimeout(800); const c = await state(r2.p); await r2.ctx.close();
     return !a.card && !c.card && !a.banner && !c.banner ? 'nothing shown' : 'FAILED: ' + JSON.stringify({ a, c });
+  });
+
+  await check('a fix-only update (v1.55.0 -> this one) shows the small notice, not the card', async () => {
+    const r = await openApp(b, base, { seed: seed('v1.55.0') }); await r.p.waitForTimeout(800); const s = await state(r.p); await r.ctx.close();
+    return CURRENT !== 'v1.55.0' && !s.card && s.banner ? `small notice for ${CURRENT}` : 'FAILED: ' + JSON.stringify({ CURRENT, s });
   });
 
   await check('it waits for an open dialog to close before showing', async () => {

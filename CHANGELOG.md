@@ -4,6 +4,11 @@ What changed in each release of MoNy. Newest first. Your saved data is never
 reset by an update: every release below keeps existing records exactly as they
 were, and `tests/upgrade-from-old-version.test.js` checks that on every change.
 
+## v1.55.1 — 7 Dec 2026
+
+- The What's new card is now a floating card in the middle of the screen, with
+  a picture of the new feature on top, instead of a sheet from the bottom.
+
 ## v1.55.0 — 7 Dec 2026
 
 - **Savings goals.** A Goals card on Home: name a goal, set a target and an
