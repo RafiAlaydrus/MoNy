@@ -1005,6 +1005,8 @@ function renderGoals(monthStarted) {
   const goalsSection = document.getElementById("goals-section");
   const goalsListEl = document.getElementById("goals-list");
   if (!goalsSection || !goalsListEl) return;
+  // Switched off in Settings: hidden only, nothing about the goals changes.
+  if (settings.goalsEnabled === false) { goalsSection.classList.add("hidden"); return; }
   const goals = goalsList();
   goalsSection.classList.toggle("hidden", !goals.length && !monthStarted);
   const net = goalNetOf(data);

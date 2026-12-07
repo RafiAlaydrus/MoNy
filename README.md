@@ -653,6 +653,8 @@ give it a name and a target, and optionally a target date.
   set to reduce motion).
 - **Delete** a goal and whatever it holds goes back to Available first, so no
   money is lost.
+- Don't want goals? Turn off **Settings → Display → Savings goals**. That only
+  hides the card; your goals and the money in them are kept.
 - Goals are in your backup file, and moving money in or out appears in Recent
   Activity as a savings goal entry.
 

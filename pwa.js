@@ -93,8 +93,15 @@
       } else if (changed) localStorage.setItem(UNACKNOWLEDGED_KEY, currentVersion);
       localStorage.setItem(SEEN_VERSION_KEY, currentVersion);
     } catch (_) { /* the notice still shows for this launch */ }
+    /* A feature card nobody has answered yet outlives any number of later
+       fix updates: it is only cleared by Show me or Skip. While it is up it
+       is the announcement, so the small notice is not queued behind it. */
     const cardFeatures = WHATS_NEW.filter(f => shownVersions.includes(f.version));
-    if (cardFeatures.length) { showWhatsNew(cardFeatures); return; }
+    if (cardFeatures.length) {
+      try { localStorage.removeItem(UNACKNOWLEDGED_KEY); } catch (_) { /* nothing queued */ }
+      showWhatsNew(cardFeatures);
+      return;
+    }
     if (!(changed && !features.length) && pending !== currentVersion) return;
     document.getElementById("updated-text").textContent = `You're now on ${currentVersion}. Your records are unchanged.`;
     updated.classList.remove("hidden");

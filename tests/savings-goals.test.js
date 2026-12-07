@@ -86,6 +86,22 @@ const { serve, reporter, openApp, KEY, baseSettings, baseMonth, ymd, today } = r
     await p.reload(); await p.waitForTimeout(1000);
     const row = await p.textContent('.goal-row'); return /RM 1,000.00 of RM 1,000.00/.test(row) && await books() && /saved in goals/.test(await p.textContent('#goals-month')) ? row.replace(/\s+/g, ' ').trim() : 'FAILED: ' + row;
   });
+  await check('Settings switch off: the Goals card hides, the goal and its money stay exactly as they were', async () => {
+    const before = await stored(); const a0 = await avail();
+    await p.click('#settings-toggle'); await p.waitForTimeout(300);
+    await p.locator('#goals-toggle').evaluate(el => el.click()); await p.waitForTimeout(300);
+    const note = await p.textContent('#goals-toggle-note'); await p.click('#close-settings'); await p.waitForTimeout(300);
+    const hidden = !(await p.isVisible('#goals-section')); await p.reload(); await p.waitForTimeout(1000);
+    const stillHidden = !(await p.isVisible('#goals-section')); const after = await stored(); const a1 = await avail();
+    const same = JSON.stringify(after.s.goals) === JSON.stringify(before.s.goals) && JSON.stringify(after.d) === JSON.stringify(before.d) && after.s.goalsEnabled === false;
+    return hidden && stillHidden && same && a0 === a1 && /RM 1,000.00 in them are kept/.test(note) ? note : 'FAILED: ' + JSON.stringify({ hidden, stillHidden, same, a0, a1, note });
+  });
+  await check('...and switching it back on shows the goal again', async () => {
+    await p.click('#settings-toggle'); await p.waitForTimeout(300);
+    await p.locator('#goals-toggle').evaluate(el => el.click()); await p.waitForTimeout(300); await p.click('#close-settings'); await p.waitForTimeout(300);
+    const row = await p.textContent('.goal-row').catch(() => ''); const { s } = await stored();
+    return /Japan trip/.test(row) && s.goalsEnabled === undefined ? 'shown again' : 'FAILED: ' + JSON.stringify({ row, en: s.goalsEnabled });
+  });
   await check('Delete a goal that holds money: the money goes back to Available', async () => {
     const a0 = await avail(); await p.click('.goal-row'); await p.waitForTimeout(250); await p.click('#goal-delete'); await p.waitForTimeout(250);
     const msg = await p.textContent('#app-dialog'); await p.click('#app-dialog-confirm').catch(async () => { await p.locator('#app-dialog button').last().click(); }); await p.waitForTimeout(400);

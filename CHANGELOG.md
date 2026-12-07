@@ -4,6 +4,14 @@ What changed in each release of MoNy. Newest first. Your saved data is never
 reset by an update: every release below keeps existing records exactly as they
 were, and `tests/upgrade-from-old-version.test.js` checks that on every change.
 
+## v1.55.2 — 7 Dec 2026
+
+- Settings → Display → **Savings goals** switch. Turning it off only hides the
+  Goals card: your goals and the money in them are kept, and turning it back on
+  shows them again.
+- A What's new card you haven't answered yet stays until you tap Show me or
+  Skip, even if smaller updates arrive in between.
+
 ## v1.55.1 — 7 Dec 2026
 
 - The What's new card is now a floating card in the middle of the screen, with

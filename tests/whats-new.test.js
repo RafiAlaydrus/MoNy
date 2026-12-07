@@ -81,6 +81,14 @@ const CURRENT = require('fs').readFileSync(require('path').join(ROOT, 'index.htm
     return CURRENT !== 'v1.55.0' && !s.card && s.banner ? `small notice for ${CURRENT}` : 'FAILED: ' + JSON.stringify({ CURRENT, s });
   });
 
+  await check('an unanswered card survives a later small update: it still shows, then goes for good once answered', async () => {
+    // Saw the feature update (card waiting) on v1.55.0, never answered it, then a fix update arrived.
+    const r = await openApp(b, base, { seed: { ...seed('v1.55.0'), 'mony-whats-new': '["v1.55.0"]' } }); await r.p.waitForTimeout(900);
+    const s1 = await state(r.p); await r.p.click('#whats-new-skip'); await r.p.waitForTimeout(300);
+    await r.p.reload(); await r.p.waitForTimeout(1200); const s2 = await state(r.p); await r.ctx.close();
+    return s1.card && s1.title === 'Savings goals' && !s1.banner && !s2.card && !s2.banner ? 'card still there after the fix update; gone once skipped' : 'FAILED: ' + JSON.stringify({ s1, s2 });
+  });
+
   await check('it waits for an open dialog to close before showing', async () => {
     const r = await openApp(b, base, { seed: seed('v1.54.1') });
     // reload and raise a dialog the moment the app exists, before the card can show

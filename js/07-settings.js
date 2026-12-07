@@ -53,6 +53,31 @@ chartToggle.addEventListener("change", () => {
   calculateRemaining();
 });
 
+/* Savings goals can be switched off. Off only hides the Goals card: every
+   goal and the money in it stays exactly as it is, and switching it back on
+   shows them again. Unset means on, so existing installs are not changed. */
+const goalsToggle = document.getElementById("goals-toggle");
+function renderGoalsToggle() {
+  const on = settings.goalsEnabled !== false;
+  goalsToggle.checked = on;
+  const held = (Array.isArray(settings.goals) ? settings.goals : []).reduce((sum, g) => sum + moneyCents(g.saved), 0) / 100;
+  const note = document.getElementById("goals-toggle-note");
+  note.textContent = on ? "" : held > 0
+    ? `Hidden. Your goals and the ${cur()} ${fmt(held)} in them are kept. Turn this on to see them again.`
+    : "Hidden. Any goals you have are kept. Turn this on to see them again.";
+  note.classList.toggle("hidden", on);
+}
+renderGoalsToggle();
+goalsToggle.addEventListener("change", () => {
+  if (goalsToggle.checked) delete settings.goalsEnabled;
+  else settings.goalsEnabled = false;
+  if (!saveSettings()) {
+    if (goalsToggle.checked) settings.goalsEnabled = false; else delete settings.goalsEnabled;
+  }
+  renderGoalsToggle();
+  calculateRemaining();
+});
+
 /* =========================
    CURRENCY SETTING
 ========================= */

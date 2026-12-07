@@ -423,6 +423,7 @@ function repairSettingsShape(s) {
   }
   /* A goal that cannot be read is dropped from the list rather than shown
      with a made-up balance; a bad target date is only cleared. */
+  if (s.goalsEnabled !== undefined && typeof s.goalsEnabled !== "boolean") { delete s.goalsEnabled; changed = true; }
   if (s.goals !== undefined) {
     if (!Array.isArray(s.goals)) { s.goals = []; changed = true; }
     else {

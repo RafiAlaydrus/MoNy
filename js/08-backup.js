@@ -450,7 +450,7 @@ function validateSettings(settings) {
       !isFiniteAmount(settings.budgetLimit)) {
     return "That file's budget limit is invalid.";
   }
-  for (const field of ["showChart", "carryOver", "cycleEnabled", "dateOrderMigrated"]) {
+  for (const field of ["showChart", "carryOver", "cycleEnabled", "dateOrderMigrated", "goalsEnabled"]) {
     if (settings[field] !== undefined && typeof settings[field] !== "boolean") {
       return `That file's ${field} setting is malformed.`;
     }
