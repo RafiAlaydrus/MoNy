@@ -81,18 +81,19 @@ function playMotion(el, className, competing = []) {
    or classes when the user taps quickly. Every decorative effect comes through
    this helper, so reduced-motion users keep the exact same app behaviour. */
 function celebrateForm(form) {
-  haptic("medium");
+  haptic(12);
   playTransient(form, "form-success", 380);
   const action = form?.querySelector("[data-edit='primary'], #add-priority");
   playTransient(action, "action-success", 300);
 }
 
-/* A buzz, by kind: "light", "medium", "heavy", "warning" or "success".
-   The feel of each lives in ui-helpers.js (Android vibrates, iPhone ticks).
-   Never the only feedback - every call sits beside a visible change - and
-   silent when Settings -> Haptics is off. */
-function haptic(kind = "light") {
-  try { window.MoNyUI && window.MoNyUI.haptic(kind); } catch (_) { /* optional feedback only */ }
+/* A short tap of vibration on phones that support it (Android). iOS Safari
+   has no vibration API, so this is silently a no-op there, and it is never
+   the only feedback - every call sits beside a visible change. */
+function haptic(pattern = 10) {
+  try {
+    if (typeof navigator.vibrate === "function") navigator.vibrate(pattern);
+  } catch (_) { /* optional feedback only */ }
 }
 
 /* Swipe down to close, for the phone-sized modal sheets. Only starts when the
@@ -119,18 +120,16 @@ function attachSwipeDismiss(card, canStart, onDismiss) {
     }
     dy = Math.max(my, 0);
     card.style.transform = `translateY(${dy}px)`;
-    if ((dy > 90) !== !!card._pastLine) { card._pastLine = dy > 90; haptic("light"); }
     e.preventDefault();
   }, { passive: false });
   card.addEventListener("touchend", () => {
     if (!tracking) return;
     tracking = false;
-    card._pastLine = false;
     if (!dragging) return;
     dragging = false;
     card.style.transition = "";
     if (dy > 90) {
-      haptic("light");
+      haptic(8);
       onDismiss();
       /* A dialog is hidden by its own close animation, which overrides this
          inline offset while it runs. Clear it afterwards, or the next open
@@ -478,7 +477,7 @@ function amountProblem(el, allowZero = false) {
 
 function notifyAmountProblem(el, allowZero = false) {
   const message = amountProblem(el, allowZero);
-  if (message) { haptic("warning"); showNotice(message); }
+  if (message) showNotice(message);
 }
 
 function hasEnough(available, amount) {
@@ -742,7 +741,7 @@ function hideUndo() {
 
 undoBtn.addEventListener("click", () => {
   if (undoTimeout) { clearTimeout(undoTimeout); undoTimeout = null; }
-  haptic("medium");
+  haptic(8);
 
   const entry = undoStack.pop();
   if (entry && entry.token === undoToken() && typeof entry.onUndo === "function") entry.onUndo();

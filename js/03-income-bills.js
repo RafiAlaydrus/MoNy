@@ -194,7 +194,7 @@ function saveIncome() {
   }
 
   data.income = value;
-  if (saveData()) haptic("medium");
+  saveData();
 
   incomeInput.classList.add("hidden");
   renderIncomeEditNote();
@@ -300,7 +300,6 @@ function billMetaHtml(bill) {
 /* Removes one bill, with the usual undo. Shared by the swipe, the keyboard
    and the Delete button shown while a bill is being edited. */
 function deletePriorityBill(bill) {
-  haptic("heavy");
   if (data.priorityLocked) return;
   // Resolve the position at delete time. Capturing an index earlier would go
   // stale after any earlier deletion and remove the wrong bill.
@@ -392,7 +391,7 @@ function buildPriorityItem(bill) {
       li.classList.toggle("is-paid", bill.paid);
       // A bill that is now paid is no longer overdue.
       li.querySelector(".bill-meta").innerHTML = billMetaHtml(bill);
-      haptic(bill.paid ? "medium" : "light");
+      haptic(bill.paid ? 12 : 6);
       saveData();
       calculateRemaining();
     };
@@ -473,15 +472,11 @@ function attachSwipeToDelete(wrapper, el, onDelete) {
     if (currentX < 0) {
       el.style.transform = `translateX(${Math.max(currentX, -120)}px)`;
     }
-    // A tick each time the drag crosses the delete line, either way.
-    const past = currentX < -80;
-    if (past !== !!el._pastLine) { el._pastLine = past; haptic("light"); }
   }, { passive: true });
 
   el.addEventListener("touchend", () => {
     if (!swiping) return;
     swiping = false;
-    el._pastLine = false;
     el.style.transition = "transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1)";
 
     /* Past the 80px threshold the swipe counts. The row slides out and its
@@ -496,7 +491,7 @@ function attachSwipeToDelete(wrapper, el, onDelete) {
       wrapper.style.transition = "max-height 200ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 120ms ease";
       wrapper.style.maxHeight = "0";
       wrapper.style.overflow = "hidden";
-      haptic("heavy");
+      haptic(15);
       onDelete();
     } else {
       /* Not far enough - spring back. */
@@ -636,7 +631,7 @@ addPriorityBtn.addEventListener("click", () => {
     if (!f.valid) { f.el.classList.add("input-error"); hasError = true; }
     else f.el.classList.remove("input-error");
   });
-  if (hasError) { haptic("warning"); notifyAmountProblem(pbAmount); return; }
+  if (hasError) { notifyAmountProblem(pbAmount); return; }
 
   const newBill = { name, category, amount, paid: false, date: new Date().toISOString() };
   setBillDue(newBill, pbDue.value);

@@ -160,9 +160,6 @@ still reached from the icons in the header, on any tab.
 - **Savings goals** — save toward something with a progress ring, an optional
   target date and a "how much a month" hint; goal money stays put when the
   month changes
-- **Haptics** — a light tap on every press, firmer when money is recorded,
-  heavy for deletes, a pattern for warnings and wins (Settings → Display →
-  Haptics to turn off; iPhone needs iOS 18+)
 - **What's new card** — after an update that adds a feature, a card says what
   it is and can take you straight to it (fixes never show it)
 - **Carry your leftover balance forward** into the new month automatically,

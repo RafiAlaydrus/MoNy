@@ -108,7 +108,6 @@ function undoRemoval(removed) {
 
 // Deletes one wallet transaction (plus the other half if it was a transfer)
 function deleteWalletItem(wallet, item, tbody, section) {
-  haptic("heavy");
   cancelEditIfEditing(item);
   if (!ensureWalletData(wallet.id).items.includes(item)) return;
 
@@ -235,19 +234,16 @@ function makeRowDeletable(row, onDelete) {
     }
     dx = mx;
     if (dx < 0) row.style.transform = `translateX(${Math.max(dx, -110)}px)`;
-    // A tick each time the drag crosses the delete line, either way.
-    if ((dx < -70) !== !!row._pastLine) { row._pastLine = dx < -70; haptic("light"); }
   }, { passive: true });
 
   row.addEventListener("touchend", () => {
-    row._pastLine = false;
     if (!active) return;
     active = false;
     row.style.transition = "transform 0.25s ease, opacity 0.25s ease";
     if (dx < -70) {
       row.style.transform = "translateX(-100%)";
       row.style.opacity = "0";
-      haptic("heavy");
+      haptic(15);
       onDelete();
     } else {
       row.style.transform = "translateX(0)";
@@ -569,7 +565,7 @@ function buildWalletSection(wallet) {
       if (!f.valid) { f.el.classList.add("input-error"); hasError = true; }
       else f.el.classList.remove("input-error");
     });
-    if (hasError) { haptic("warning"); notifyAmountProblem(amountInput); return; }
+    if (hasError) { notifyAmountProblem(amountInput); return; }
     const dateProblem = datePickProblem(dateInput.value);
     if (dateProblem) { dateInput.classList.add("input-error"); showNotice(dateProblem); return; }
 
@@ -709,7 +705,7 @@ function buildWalletSection(wallet) {
       if (!f.valid) { f.el.classList.add("input-error"); hasError = true; }
       else f.el.classList.remove("input-error");
     });
-    if (hasError) { haptic("warning"); notifyAmountProblem(amountInput); return; }
+    if (hasError) { notifyAmountProblem(amountInput); return; }
     const dateProblem = datePickProblem(dateInput.value);
     if (dateProblem) { dateInput.classList.add("input-error"); showNotice(dateProblem); return; }
 
@@ -725,7 +721,7 @@ function buildWalletSection(wallet) {
       amountInput.value = "";
       dateInput.value = "";
       dateInput.classList.add("is-empty");
-      haptic("medium");
+      haptic(12);
     });
   });
   [nameInput, amountInput, dateInput].forEach(el => {

@@ -51,35 +51,6 @@
           <ellipse cx="2" cy="66" rx="16" ry="4" fill="#000" opacity=".15"/>
         </g>
       </svg>`
-    },
-    {
-      version: "v1.56.0",
-      title: "Haptics",
-      text: "MoNy now buzzes back. A light tap when you press, a firmer one when money is saved, a heavy one for deletes, and a little pattern when you reach a goal. Turn it off any time in Settings.",
-      tab: "home",
-      open: "#settings-toggle",
-      spot: "#haptics-row",
-      art: `<svg viewBox="0 0 320 160" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A phone buzzing, with vibration waves on both sides">
-        <defs>
-          <linearGradient id="hx-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5e5ce6"/><stop offset="1" stop-color="#d9478f"/></linearGradient>
-        </defs>
-        <rect width="320" height="160" fill="url(#hx-bg)"/>
-        <circle cx="270" cy="24" r="54" fill="#fff" opacity=".07"/><circle cx="36" cy="150" r="60" fill="#fff" opacity=".07"/>
-        <g fill="none" stroke="#fff" stroke-linecap="round" stroke-width="5">
-          <path d="M112 58q-12 22 0 44" opacity=".95"/><path d="M92 46q-20 34 0 68" opacity=".6"/><path d="M72 34q-28 46 0 92" opacity=".3"/>
-          <path d="M208 58q12 22 0 44" opacity=".95"/><path d="M228 46q20 34 0 68" opacity=".6"/><path d="M248 34q28 46 0 92" opacity=".3"/>
-        </g>
-        <g transform="translate(160 80) rotate(-8)">
-          <rect x="-32" y="-58" width="64" height="116" rx="14" fill="#1c1c1e" stroke="#fff" stroke-width="4"/>
-          <rect x="-10" y="-50" width="20" height="5" rx="2.5" fill="#fff" opacity=".5"/>
-          <rect x="-22" y="-34" width="44" height="30" rx="7" fill="#0a84ff"/>
-          <rect x="-22" y="2" width="44" height="10" rx="5" fill="#fff" opacity=".85"/>
-          <rect x="-22" y="18" width="30" height="10" rx="5" fill="#fff" opacity=".45"/>
-          <circle cx="12" cy="40" r="9" fill="#30d158"/>
-          <path d="M8 40l3 3 6-6" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-        </g>
-        <g fill="#fff"><path d="M46 44l2.5 6 6 2.5-6 2.5-2.5 6-2.5-6-6-2.5 6-2.5z"/><path d="M282 112l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/></g>
-      </svg>`
     }
   ];
   const versionParts = v => String(v || "").replace(/^v/, "").split(".").map(n => parseInt(n, 10) || 0);
@@ -181,8 +152,6 @@
 
   function goTo(feature) {
     try { if (feature.tab) window.showTab(feature.tab); } catch (_) { /* stay where we are */ }
-    // Some features live behind a button, such as Settings: open it first.
-    if (feature.open) setTimeout(() => document.querySelector(feature.open)?.click(), 200);
     setTimeout(() => {
       const spot = feature.spot && document.querySelector(feature.spot);
       if (!spot || spot.classList.contains("hidden")) return;
@@ -192,7 +161,7 @@
       void spot.offsetWidth;
       spot.classList.add("whats-new-spot");
       setTimeout(() => spot.classList.remove("whats-new-spot"), 2600);
-    }, feature.open ? 650 : 350);
+    }, 350);
   }
 
   const banner = document.getElementById("update-banner");

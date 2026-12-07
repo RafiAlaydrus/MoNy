@@ -53,22 +53,6 @@ chartToggle.addEventListener("change", () => {
   calculateRemaining();
 });
 
-/* Haptics: on unless switched off here. The buzz itself lives in ui-helpers.js. */
-const hapticsToggle = document.getElementById("haptics-toggle");
-hapticsToggle.checked = settings.haptics !== false;
-window.MoNyUI?.setHapticsEnabled(settings.haptics !== false);
-hapticsToggle.addEventListener("change", () => {
-  if (hapticsToggle.checked) delete settings.haptics;
-  else settings.haptics = false;
-  if (!saveSettings()) {
-    if (hapticsToggle.checked) settings.haptics = false; else delete settings.haptics;
-    hapticsToggle.checked = settings.haptics !== false;
-  }
-  window.MoNyUI?.setHapticsEnabled(settings.haptics !== false);
-  // Turning it on answers with a buzz, so you feel what you switched on.
-  if (settings.haptics !== false) haptic("medium");
-});
-
 /* Savings goals can be switched off. Off only hides the Goals card: every
    goal and the money in it stays exactly as it is, and switching it back on
    shows them again. Unset means on, so existing installs are not changed. */

@@ -475,7 +475,6 @@ function buildHistoryRow(key) {
 function deleteArchivedMonth(key) {
   const removed = archive[key];
   if (!removed) return;
-  haptic("heavy");
   delete archive[key];
   if (!saveArchive()) {
     archive[key] = removed;

@@ -551,7 +551,6 @@ confirmResetBtn.addEventListener("click", () => {
   }
   const result = commitStoredChanges(changes, "reset");
   if (!result.ok) { setDataControlError(resetError, result.message); return; }
-  haptic("heavy");
   Object.assign(data, nextData);
   location.reload();
 });
@@ -620,13 +619,11 @@ confirmResetBtn.addEventListener("click", () => {
       pullSpinner.classList.remove("hidden");
       pullSpinner.classList.add("is-pulling");
       pullText.textContent = pullDistance >= threshold ? "Release to refresh" : "Pull to refresh";
-      if ((pullDistance >= threshold) !== !!indicator._pastLine) { indicator._pastLine = pullDistance >= threshold; haptic("light"); }
       e.preventDefault();
     }
   }, { passive: false });
 
   document.addEventListener("touchend", () => {
-    indicator._pastLine = false;
     if (!pulling || !dragging) {
       pulling = false;
       return;
@@ -642,7 +639,7 @@ confirmResetBtn.addEventListener("click", () => {
       pullSpinner.classList.remove("is-pulling");
       indicator.style.opacity = "1";
       app.style.transform = "translateY(40px)";
-      haptic("light");
+      haptic(10);
       /* Refreshes in place instead of reloading the page: picks up a new
          cycle if one has started, redraws every figure, and asks for an app
          update. A reload threw away scroll position and flashed the loading
@@ -822,7 +819,6 @@ function checkCycleRollover() {
   if (tutorialSession) navigateTutorialStep(tutorialSession.step);
 
   renderCycleModeUI();
-  haptic("success");
   if (!closedPeriod) showNotice(`${closedLabel} closed - new month started`);
   else showNotice(`${closedLabel} saved to History - ${settings.cycleEnabled === false ? "endless tracking started"
     : !customPeriodActive() ? "new month started" : data.cycleNext ? "new period started" : "choose your next dates"}`);
@@ -881,8 +877,7 @@ window.addEventListener("focus", comeBack);
 ["click", "change", "keydown", "blur", "submit", "pointerup", "pointerdown"].forEach(type => {
   document.addEventListener(type, event => {
     const target = event.target;
-    // The hidden switch behind iPhone haptics is not a tap on the app.
-    if (target.closest?.("#session-blocker, .mony-haptic")) return;
+    if (target.closest?.("#session-blocker")) return;
     if (!storageIsCurrent()) {
       event.preventDefault(); event.stopImmediatePropagation(); return;
     }
@@ -978,12 +973,3 @@ function integrityCheck() {
 setTimeout(integrityCheck, 1200);
 
 window.MoNySession?.ready?.();
-
-/* Any form error appearing in a sheet ("Only RM 20 is available", "Give the
-   goal a name") gives a warning buzz, so a refusal is felt as well as read. */
-if (typeof MutationObserver === "function") {
-  new MutationObserver(records => {
-    if (records.some(r => r.target.classList.contains("modal-error") && r.oldValue && /\bhidden\b/.test(r.oldValue) &&
-        !r.target.classList.contains("hidden") && r.target.textContent.trim())) haptic("warning");
-  }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["class"], attributeOldValue: true });
-}
