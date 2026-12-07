@@ -65,7 +65,7 @@ const monthSeed = (extra = {}) => ({ month: '2026-11', cycleStart: '2026-11-01',
     const closed = s.archive['2026-11'];
     const ok = !err && closed && JSON.stringify(closed.data.secondChoice) === JSON.stringify(before.data.secondChoice) && JSON.stringify(closed.data.priority) === JSON.stringify(before.data.priority) &&
       closed.data.cycleNext === '2026-11-30' && s.data.cycleStart === '2026-11-29' && s.data.cycleNext === '2027-02-01' &&
-      s.settings.customPeriod.end === '2027-01-31' && s.settings.customPeriod.afterEnd === 'repeat' && s.settings.schemaVersion === 2;
+      s.settings.customPeriod.end === '2027-01-31' && s.settings.customPeriod.afterEnd === 'repeat' && s.settings.schemaVersion === 3;
     const money = Math.abs(s.data.carryOver - before.total) < 1e-9;
     return !!ok && money && s.mode === 'custom' && count(s.data.priority, 'Netflix') === 1 && count(s.data.secondChoice, 'Gym') === 1 && s.data.recurringSlots === 1 && !s.notes.length && !errs.length
       ? `closed Nov with RM ${before.total}; period 29 Nov - 31 Jan opened with RM ${s.data.carryOver}; header "${s.label}"; recurring added once`
