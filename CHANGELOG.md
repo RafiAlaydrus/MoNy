@@ -4,6 +4,11 @@ What changed in each release of MoNy. Newest first. Your saved data is never
 reset by an update: every release below keeps existing records exactly as they
 were, and `tests/upgrade-from-old-version.test.js` checks that on every change.
 
+## v1.56.1 — 7 Dec 2026
+
+- Haptics on iPhone: the tick is now made the way iOS actually answers (a fresh
+  hidden switch each time), as the first version gave no feedback there.
+
 ## v1.56.0 — 7 Dec 2026
 
 - **Haptics.** MoNy buzzes back: a light tap on every button, tab, toggle and

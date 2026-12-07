@@ -176,24 +176,25 @@
     hapticsOn = !(stored && stored.haptics === false);
   } catch (_) { /* default on */ }
   let lastHaptic = { at: 0, rank: 0 };
-  let tickSwitch = null;
 
+  /* The iPhone tick. Built exactly as the known working technique does it: a
+     fresh hidden <label> with a switch inside, put in <head>, clicked, then
+     removed. An earlier version kept one switch parked off-screen in <body>,
+     which iOS did not answer with a tick. */
   function tick() {
-    if (!tickSwitch) {
-      tickSwitch = document.createElement("label");
-      tickSwitch.className = "mony-haptic";
-      tickSwitch.setAttribute("aria-hidden", "true");
-      tickSwitch.style.cssText = "position:fixed;left:-9999px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none;";
-      const input = document.createElement("input");
-      input.type = "checkbox";
-      input.setAttribute("switch", "");
-      input.tabIndex = -1;
-      tickSwitch.appendChild(input);
-      document.body.appendChild(tickSwitch);
-    }
+    const label = document.createElement("label");
+    label.className = "mony-haptic";
+    label.setAttribute("aria-hidden", "true");
+    label.style.display = "none";
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.setAttribute("switch", "");
+    input.tabIndex = -1;
+    label.appendChild(input);
     // The switch must never take the keyboard away from a field being typed in.
     const focused = document.activeElement;
-    tickSwitch.click();
+    document.head.appendChild(label);
+    try { label.click(); } finally { label.remove(); }
     if (focused && document.activeElement !== focused && typeof focused.focus === "function") {
       try { focused.focus({ preventScroll: true }); } catch (_) { /* nothing to restore */ }
     }
@@ -209,7 +210,7 @@
     lastHaptic = { at: now, rank: HAPTIC_RANK[kind] };
     try {
       if (typeof global.navigator.vibrate === "function") { global.navigator.vibrate(VIBRATE[kind]); return; }
-      if (!isIOS || !document.body) return;
+      if (!isIOS || !document.head) return;
       TICKS[kind].forEach(delay => { if (delay) setTimeout(tick, delay); else tick(); });
     } catch (_) { /* optional feedback only */ }
   }
