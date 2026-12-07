@@ -81,7 +81,8 @@ async function build(p, base) {
   return log;
 }
 const grab = p => p.evaluate(() => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); o[k] = localStorage.getItem(k); } return o; });
-const norm = t => t.replace(/Storage used: .*? of about 5 MB\)/, 'Storage used').replace('Your closed wallets are saved in Settings.', 'CLOSEDMSG').replace("Closed wallets can't be reopened.", 'CLOSEDMSG');
+// The empty Goals card is new UI with nothing in it (v1.55.0) - not a change to anyone's records.
+const norm = t => t.replace(/ ?SAVINGS Goals \+ New goal Save for something .*? Start a goal/, '').replace(/Storage used: .*? of about 5 MB\)/, 'Storage used').replace('Your closed wallets are saved in Settings.', 'CLOSEDMSG').replace("Closed wallets can't be reopened.", 'CLOSEDMSG');
 const view = async p => { const o = {}; for (const t of ['home', 'bills', 'spending', 'wallets']) { await p.click(`.tab-btn[data-tab=${t}]`); await p.waitForTimeout(250); o[t] = norm((await p.innerText(`#tab-${t}`)).replace(/\s+/g, ' ').trim()); } await p.click('#history-toggle'); await p.waitForTimeout(400); o.history = norm((await p.innerText("#history-view")).replace(/\s+/g, ' ').trim()); await p.click('#history-back'); await p.waitForTimeout(250); return o; };
 (async () => {
   await new Promise(r => server.listen(0, r)); const base = `http://localhost:${server.address().port}/`;
