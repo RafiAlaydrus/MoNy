@@ -393,6 +393,10 @@ function calculateRemaining(skipChart = false) {
   }
 
   let remaining = moneyValue(getMainRemaining());
+  /* Going overspent is worth a warning buzz - only on the change, never on
+     the first draw, and never again while it stays overspent. */
+  if (calculateRemaining.last !== undefined && calculateRemaining.last >= 0 && remaining < 0) haptic("warning");
+  calculateRemaining.last = remaining;
 
   updateRemainingDisplay(remaining);
 
@@ -1093,6 +1097,7 @@ document.getElementById("confirm-goal")?.addEventListener("click", () => {
     }
   });
   if (!ok) { showGoalModalError("Couldn't save the goal. Your records are unchanged."); return; }
+  haptic("medium");
   const wasEditing = !!goal;
   closeGoalModal();
   calculateRemaining(true);
@@ -1165,6 +1170,7 @@ function moveGoalMoney(type) {
     closeGoalSheet();
     celebrateGoal(now);
   } else {
+    haptic("medium");
     showNotice(type === "in" ? `${cur()} ${fmt(amount)} added to ${now.name}` : `${cur()} ${fmt(amount)} back in Available`);
   }
 }
@@ -1192,11 +1198,13 @@ document.getElementById("goal-delete")?.addEventListener("click", async () => {
   });
   if (!ok) { showGoalSheetError("Couldn't delete the goal. Your records are unchanged."); return; }
   closeGoalSheet();
+  haptic("heavy");
   calculateRemaining();
   showNotice(holds ? `Goal deleted - ${cur()} ${fmt(g.saved)} back in Available` : "Goal deleted");
 });
 
 function celebrateGoal(g) {
+  haptic("success");
   document.getElementById("goal-done-title").textContent = "Goal reached!";
   document.getElementById("goal-done-text").textContent = `You saved ${cur()} ${fmt(g.saved)} for ${g.name}. Well done.`;
   goalDone.classList.remove("goal-done-play");

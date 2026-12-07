@@ -257,6 +257,8 @@ function presentAppDialog() {
   cancel.textContent = next.cancelLabel || "Cancel";
   cancel.classList.toggle("hidden", !next.cancelLabel);
   document.getElementById("confirm-app-dialog").textContent = next.confirmLabel;
+  // A message with only OK is something that went wrong; a question is not.
+  if (!next.cancelLabel && window.MoNyUI.haptic) window.MoNyUI.haptic("warning");
   window.MoNyUI.revealSurface(modal);
 }
 
@@ -424,6 +426,7 @@ function repairSettingsShape(s) {
   /* A goal that cannot be read is dropped from the list rather than shown
      with a made-up balance; a bad target date is only cleared. */
   if (s.goalsEnabled !== undefined && typeof s.goalsEnabled !== "boolean") { delete s.goalsEnabled; changed = true; }
+  if (s.haptics !== undefined && typeof s.haptics !== "boolean") { delete s.haptics; changed = true; }
   if (s.goals !== undefined) {
     if (!Array.isArray(s.goals)) { s.goals = []; changed = true; }
     else {

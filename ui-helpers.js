@@ -151,5 +151,87 @@
     if (event.cancelable) event.preventDefault();
   }, { passive: false, capture: true });
 
-  global.MoNyUI = { prefersReducedMotion, playTransient, revealSurface, concealSurface, updateScrollLock };
+  /* HAPTICS
+     One place decides how every buzz feels. Kinds, weakest to strongest:
+     light (any tap), medium (money recorded), heavy (something deleted),
+     warning (a refusal or going overspent) and success (a goal reached, a
+     cycle closed, a backup saved).
+
+     Android: the Vibration API, with real patterns.
+     iPhone: Safari has no Vibration API. Since iOS 18, toggling a "switch"
+     checkbox gives a system tick, so a hidden one is clicked - one tick per
+     pulse, and the stronger kinds are two or three ticks in a row.
+     Anywhere else nothing happens, and nothing ever depends on it.
+
+     A burst of calls (a button whose handler buzzes, then the general tap
+     buzz for the same tap) plays only the strongest one. */
+  const HAPTIC_RANK = { light: 1, medium: 2, heavy: 3, warning: 4, success: 4 };
+  const VIBRATE = { light: 8, medium: 16, heavy: 35, warning: [24, 60, 24, 60, 24], success: [12, 70, 24] };
+  const TICKS = { light: [0], medium: [0], heavy: [0, 60], warning: [0, 90, 180], success: [0, 110] };
+  const isIOS = /iP(hone|ad|od)/.test(global.navigator.userAgent || "") ||
+    (global.navigator.platform === "MacIntel" && global.navigator.maxTouchPoints > 1);
+  let hapticsOn = true;
+  try {
+    const stored = JSON.parse(global.localStorage.getItem("monthly-money-tracker-settings") || "null");
+    hapticsOn = !(stored && stored.haptics === false);
+  } catch (_) { /* default on */ }
+  let lastHaptic = { at: 0, rank: 0 };
+  let tickSwitch = null;
+
+  function tick() {
+    if (!tickSwitch) {
+      tickSwitch = document.createElement("label");
+      tickSwitch.className = "mony-haptic";
+      tickSwitch.setAttribute("aria-hidden", "true");
+      tickSwitch.style.cssText = "position:fixed;left:-9999px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none;";
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.setAttribute("switch", "");
+      input.tabIndex = -1;
+      tickSwitch.appendChild(input);
+      document.body.appendChild(tickSwitch);
+    }
+    // The switch must never take the keyboard away from a field being typed in.
+    const focused = document.activeElement;
+    tickSwitch.click();
+    if (focused && document.activeElement !== focused && typeof focused.focus === "function") {
+      try { focused.focus({ preventScroll: true }); } catch (_) { /* nothing to restore */ }
+    }
+  }
+
+  function haptic(kind = "light") {
+    if (!hapticsOn || !HAPTIC_RANK[kind]) return;
+    const now = Date.now();
+    if (now - lastHaptic.at < 90 && HAPTIC_RANK[kind] <= lastHaptic.rank) return;
+    lastHaptic = { at: now, rank: HAPTIC_RANK[kind] };
+    try {
+      if (typeof global.navigator.vibrate === "function") { global.navigator.vibrate(VIBRATE[kind]); return; }
+      if (!isIOS || !document.body) return;
+      TICKS[kind].forEach(delay => { if (delay) setTimeout(tick, delay); else tick(); });
+    } catch (_) { /* optional feedback only */ }
+  }
+  function setHapticsEnabled(on) { hapticsOn = on !== false; }
+
+  /* Every tap on something tappable gives a light tick. Runs last (on the
+     document, bubbling), so a stronger buzz from the button's own handler
+     has already played and this one stands down. Text fields are left out:
+     the keyboard opening is feedback enough. */
+  function tappable(target) {
+    if (!target || !target.closest || target.closest(".mony-haptic")) return null;
+    if (target.matches("input:not([type='checkbox']):not([type='radio']):not([type='range']), textarea")) return null;
+    const el = target.closest("button, a[href], [role='button'], [role='tab'], [role='radio'], label, summary, select, input[type='checkbox'], input[type='radio'], input[type='range']");
+    if (el) return el.disabled || el.getAttribute("aria-disabled") === "true" ? null : el;
+    let node = target;
+    for (let i = 0; node && node !== document.body && i < 5; i++, node = node.parentElement) {
+      if (node.matches("input, textarea")) return null;
+      if (global.getComputedStyle && global.getComputedStyle(node).cursor === "pointer") return node;
+    }
+    return null;
+  }
+  document.addEventListener("click", event => {
+    if (!event.isTrusted) return;
+    if (tappable(event.target)) haptic("light");
+  });
+
+  global.MoNyUI = { prefersReducedMotion, playTransient, revealSurface, concealSurface, updateScrollLock, haptic, setHapticsEnabled };
 })(window);

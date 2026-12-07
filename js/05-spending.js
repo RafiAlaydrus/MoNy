@@ -12,6 +12,7 @@
 
 // Deletes one Second choice entry (plus the wallet half if it was a transfer)
 function deleteSecondChoiceItem(item) {
+  haptic("heavy");
   cancelEditIfEditing(item);
   if (!data.secondChoice.includes(item)) return;
 
@@ -262,7 +263,7 @@ function readSecondChoiceForm() {
     if (!f.valid) { f.el.classList.add("input-error"); hasError = true; }
     else f.el.classList.remove("input-error");
   });
-  if (hasError) { notifyAmountProblem(scAmount); return null; }
+  if (hasError) { haptic("warning"); notifyAmountProblem(scAmount); return null; }
   const dateProblem = datePickProblem(scDate.value);
   if (dateProblem) {
     scDate.classList.add("input-error");

@@ -4,6 +4,17 @@ What changed in each release of MoNy. Newest first. Your saved data is never
 reset by an update: every release below keeps existing records exactly as they
 were, and `tests/upgrade-from-old-version.test.js` checks that on every change.
 
+## v1.56.0 — 7 Dec 2026
+
+- **Haptics.** MoNy buzzes back: a light tap on every button, tab, toggle and
+  row; a firmer one when money is recorded (expense, income, bill paid, wallet
+  or goal money, undo); a heavy one for deletes and resets; a warning pattern
+  when something is refused or you go overspent; and a success pattern when a
+  goal is reached, a cycle closes or a backup is saved. Swipes tick as they
+  cross the line. On by default; Settings → Display → Haptics turns it off.
+  Android vibrates; iPhone needs iOS 18 or later and gives a lighter tick.
+- What's new can open a sheet first (Haptics' Show me opens Settings).
+
 ## v1.55.2 — 7 Dec 2026
 
 - Settings → Display → **Savings goals** switch. Turning it off only hides the

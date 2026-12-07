@@ -148,6 +148,7 @@ document.getElementById("confirm-restore-backup").addEventListener("click", () =
   const result = replaceBackupData(pendingRestore, "restore");
   if (!result.ok) { setDataControlError(restoreBackupError, result.message); return; }
   pendingRestore = null;
+  haptic("success");
   location.reload();
 });
 renderBackupStatus();
@@ -450,7 +451,7 @@ function validateSettings(settings) {
       !isFiniteAmount(settings.budgetLimit)) {
     return "That file's budget limit is invalid.";
   }
-  for (const field of ["showChart", "carryOver", "cycleEnabled", "dateOrderMigrated", "goalsEnabled"]) {
+  for (const field of ["showChart", "carryOver", "cycleEnabled", "dateOrderMigrated", "goalsEnabled", "haptics"]) {
     if (settings[field] !== undefined && typeof settings[field] !== "boolean") {
       return `That file's ${field} setting is malformed.`;
     }
@@ -789,6 +790,7 @@ confirmImportBtn.addEventListener("click", () => {
   pendingImport = null;
   confirmImportBtn.disabled = true;
   concealSurface(importModal, true);
+  haptic("success");
   location.reload();
 });
 
@@ -838,6 +840,7 @@ document.getElementById("export-data-btn").addEventListener("click", async () =>
     return;
   }
   setDataControlError(dataControlFeedback);
+  haptic("success");
   writeReminderTime(LAST_EXPORT_KEY, Date.now());
   renderBackupReminder();
 });
