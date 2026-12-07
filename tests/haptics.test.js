@@ -115,7 +115,7 @@ const KIND = { '8': 'light', '16': 'medium', '35': 'heavy', '[24,60,24,60,24]': 
   }
 
   // ---- a cycle that has ended: the switch must not set off the rollover guard ----
-  await check("the hidden switch's click is never blocked or handled by the app's tap guards", async () => {
+  await check('the hidden switch's click is never blocked or handled by the app's tap guards', async () => {
     const ictx = await b.newContext({ ...devices['iPhone 13'], serviceWorkers: 'block' }); const ip = await ictx.newPage();
     await ip.addInitScript(() => { delete Navigator.prototype.vibrate; });
     await ip.goto(base); await ip.waitForTimeout(1000);
