@@ -54,7 +54,9 @@ const { serve, reporter, openApp, KEY, baseSettings, baseMonth, ymd, today } = r
     await p.fill('#goal-name', 'japan TRIP'); await p.fill('#goal-target', '50'); await p.click('#confirm-goal');
     await p.waitForFunction(() => document.getElementById('goal-modal-error').textContent.trim() !== '', null, { timeout: 3000 }).catch(() => {});
     const err = await p.textContent('#goal-modal-error'); await p.click('#cancel-goal'); await p.waitForTimeout(200);
-    return /already have/.test(err) && (await stored()).s.goals.length === 1 ? err : 'FAILED: ' + err;
+    if (/already have/.test(err) && (await stored()).s.goals.length === 1) return err;
+    const dbg = await p.evaluate(() => ({ name: document.getElementById('goal-name').value, target: document.getElementById('goal-target').value, goals: goalsList().map(g => g.name), open: !document.getElementById('goal-modal').classList.contains('hidden') }));
+    return 'FAILED: ' + err + ' ' + JSON.stringify(dbg);
   });
   await check('Add money 400: Available drops 400, Spent does not move, books balance', async () => {
     const a0 = await avail(); const spent0 = await p.textContent('#summary-spent');
