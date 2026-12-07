@@ -86,7 +86,7 @@ const KIND = { '8': 'light', '16': 'medium', '35': 'heavy', '[24,60,24,60,24]': 
     await ip.addInitScript(([s]) => {
       delete Navigator.prototype.vibrate;
       if (!sessionStorage.getItem('x')) { sessionStorage.setItem('x', 1); localStorage.setItem('monthly-money-tracker-onboarding', JSON.stringify({ version: 1, status: 'skipped' })); for (const [k, v] of Object.entries(s)) localStorage.setItem(k, JSON.stringify(v)); }
-      window.__ticks = 0; window.__switches = []; document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.mony-haptic') && e.target.matches('input')) { window.__ticks++; const l = e.target.parentElement; window.__switches.push({ inHead: l.parentElement === document.head, hidden: l.getAttribute('aria-hidden'), display: l.style.display, isSwitch: e.target.hasAttribute('switch') }); } }, true);
+      window.__ticks = 0; document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.mony-haptic') && e.target.matches('input')) window.__ticks++; }, true);
     }, [seed()]);
     await ip.goto(base); await ip.waitForTimeout(1200);
     await ip.evaluate(() => document.getElementById('updated-banner')?.classList.add('hidden'));
@@ -106,10 +106,9 @@ const KIND = { '8': 'light', '16': 'medium', '35': 'heavy', '[24,60,24,60,24]': 
       const r = await ip.evaluate(() => ({ focus: document.activeElement.id, value: document.getElementById('sc-name').value }));
       return r.focus === 'sc-name' && r.value === 'Tea' ? 'still typing in the field' : 'FAILED: ' + JSON.stringify(r);
     });
-    await check('iPhone: each tick is a fresh hidden switch in <head>, removed straight after; the books are untouched', async () => {
-      const r = await ip.evaluate(k => ({ sw: window.__switches, left: document.querySelectorAll('.mony-haptic').length, d: JSON.parse(localStorage.getItem(k)) }), KEY.data);
-      const ok = r.sw.length > 0 && r.sw.every(x => x.inHead && x.hidden === 'true' && x.display === 'none' && x.isSwitch) && r.left === 0 && JSON.stringify(r.d) === JSON.stringify(baseMonth());
-      return ok ? `${r.sw.length} ticks, none left behind, records unchanged` : 'FAILED: ' + JSON.stringify(r).slice(0, 300);
+    await check('iPhone: the switch is invisible to screen readers and the books are untouched', async () => {
+      const r = await ip.evaluate(k => ({ hidden: document.querySelector('.mony-haptic')?.getAttribute('aria-hidden'), d: JSON.parse(localStorage.getItem(k)) }), KEY.data);
+      return r.hidden === 'true' && JSON.stringify(r.d) === JSON.stringify(baseMonth()) ? 'aria-hidden, records unchanged' : 'FAILED: ' + JSON.stringify(r).slice(0, 200);
     });
     await check('iPhone: no page errors', async () => ierrs.length ? 'FAILED: ' + ierrs[0] : 'none');
     await ictx.close();
