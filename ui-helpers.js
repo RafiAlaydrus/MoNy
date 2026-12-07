@@ -201,9 +201,6 @@
 
   function haptic(kind = "light") {
     if (!hapticsOn || !HAPTIC_RANK[kind]) return;
-    // Phones only allow a buzz after the first tap; before that, stay quiet rather than be refused.
-    const activation = global.navigator.userActivation;
-    if (activation && !activation.hasBeenActive) return;
     const now = Date.now();
     if (now - lastHaptic.at < 90 && HAPTIC_RANK[kind] <= lastHaptic.rank) return;
     lastHaptic = { at: now, rank: HAPTIC_RANK[kind] };
