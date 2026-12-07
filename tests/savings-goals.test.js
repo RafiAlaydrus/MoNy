@@ -48,7 +48,11 @@ const { serve, reporter, openApp, KEY, baseSettings, baseMonth, ymd, today } = r
     return /Japan trip/.test(row) && /a month to reach it by/.test(row) && s.goals.length === 1 && s.goals[0].saved === 0 && s.goals[0].by === by ? row.replace(/\s+/g, ' ').trim() : 'FAILED: ' + row;
   });
   await check('a second goal with the same name is refused', async () => {
-    await p.click('#add-goal-btn'); await p.fill('#goal-name', 'japan TRIP'); await p.fill('#goal-target', '50'); await p.click('#confirm-goal'); await p.waitForTimeout(200);
+    // let the previous Create finish closing the sheet before opening it again (slow CI runners)
+    await p.waitForFunction(() => document.getElementById('goal-modal').classList.contains('hidden'));
+    await p.click('#add-goal-btn'); await p.waitForFunction(() => !document.getElementById('goal-modal').classList.contains('hidden') && document.getElementById('goal-name').value === '');
+    await p.fill('#goal-name', 'japan TRIP'); await p.fill('#goal-target', '50'); await p.click('#confirm-goal');
+    await p.waitForFunction(() => document.getElementById('goal-modal-error').textContent.trim() !== '', null, { timeout: 3000 }).catch(() => {});
     const err = await p.textContent('#goal-modal-error'); await p.click('#cancel-goal'); await p.waitForTimeout(200);
     return /already have/.test(err) && (await stored()).s.goals.length === 1 ? err : 'FAILED: ' + err;
   });
