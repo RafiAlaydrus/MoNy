@@ -3250,3 +3250,7 @@ body.scroll-locked {
   #whats-new > .modal-card.whats-new-card { animation: none; }
   .whats-new-spot { animation: none; box-shadow: 0 0 0 3px var(--accent); }
 }
+
+/* The error behind "Editing paused", small enough not to alarm, there so a
+   screenshot is enough to find the cause. */
+.session-detail { margin: -4px 0 12px; color: var(--text-tertiary); font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; }

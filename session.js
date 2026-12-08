@@ -124,6 +124,13 @@
           // Not the app's own fault: leave editing running, keep listening.
           if (!isAppFault(event)) return;
           window.removeEventListener("error", onError);
+          /* The technical detail, small, so a screenshot says what broke. */
+          const detail = document.getElementById("session-detail");
+          if (detail) {
+            const file = String(event.filename || "").slice(appBase.length) || "page";
+            detail.textContent = `${String(event.message || "Unknown error").slice(0, 200)} (${file}:${event.lineno || 0}:${event.colno || 0})`;
+            detail.classList.remove("hidden");
+          }
           if (appReady) {
             block("Something went wrong in MoNy. Reload to carry on - your saved records are safe on this device. Do not clear browser data.");
           } else {
