@@ -4,6 +4,15 @@ What changed in each release of MoNy. Newest first. Your saved data is never
 reset by an update: every release below keeps existing records exactly as they
 were, and `tests/upgrade-from-old-version.test.js` checks that on every change.
 
+## v1.57.0 — 8 Dec 2026
+
+- **Coin jars.** Every savings goal is now a glass jar with a stack of gold
+  coins, two to a row on Home and a big one in the goal's sheet. Adding money
+  drops coins in and the stack rises; taking money out lifts coins away. A
+  full jar's lid lights up gold with a FULL badge, and the Goal reached screen
+  follows once the last coin lands. With Reduce Motion on, the stack just
+  updates. Announced with a What's new card. Records are unchanged.
+
 ## v1.56.2 — 7 Dec 2026
 
 - Haptics removed completely: no buzz or tick on any tap, the Settings switch

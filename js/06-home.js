@@ -995,9 +995,71 @@ function goalHint(g, today = todayString()) {
   return `${cur()} ${fmt(Math.ceil(left / months) / 100)} a month to reach it by ${goalMonthYear(g.by)}`;
 }
 
-function goalRingHtml(g, large) {
-  const pct = goalPct(g);
-  return `<div class="goal-ring${large ? " goal-ring-large" : ""}${pct >= 100 ? " goal-ring-done" : ""}" style="--pct:${pct}" aria-hidden="true"><span>${pct >= 100 ? "✓" : pct + "%"}</span></div>`;
+/* ---- Coin jars ----
+   Each goal is a glass jar holding a stack of coins: the stack's height is
+   how much of the target is saved. Purely a picture of goal.saved - nothing
+   here reads or writes money. */
+/* Function declarations only, no top-level const: renderGoals runs during
+   startup before this file's consts exist, and touching one there throws. */
+function jarMaxCoins(large) { return large ? 16 : 14; }
+function jarJitter(i, large) { return (((i * 37) % 7) - 3) * (large ? 1.4 : 1); }
+function jarCoinCount(g, large) {
+  const max = jarMaxCoins(large);
+  const saved = moneyCents(g.saved), target = moneyCents(g.target);
+  if (saved <= 0 || target <= 0) return 0;
+  if (saved >= target) return max;
+  // Any money shows at least one coin; short of the target never looks full.
+  return Math.min(max - 1, Math.max(1, Math.round(saved / target * max)));
+}
+function jarCoinHtml(i, large) {
+  const step = large ? 8 : 6;
+  const jitter = jarJitter(i, large);
+  return `<i class="goal-coin" style="bottom:${i * step}px;--jx:${jitter}px"></i>`;
+}
+function goalJarHtml(g, large, id) {
+  const n = jarCoinCount(g, large);
+  const full = n >= jarMaxCoins(large);
+  let coins = "";
+  for (let i = 0; i < n; i++) coins += jarCoinHtml(i, large);
+  return `<div${id ? ` id="${id}"` : ""} class="goal-jar${large ? " goal-jar-large" : ""}${full ? " goal-jar-full" : ""}" data-coins="${n}" aria-hidden="true">` +
+    `<span class="goal-jar-lid"></span><span class="goal-jar-glass"><span class="goal-jar-stack">${coins}</span></span>` +
+    (full ? '<span class="goal-jar-badge">FULL</span>' : "") + `</div>`;
+}
+/* Coins drop in (money added) or lift out (money taken) between two counts.
+   The jar is already drawn at the new count. Returns how long it runs. */
+function animateGoalJar(jar, from, to) {
+  if (!jar || from === to || prefersReducedMotion() || typeof jar.animate !== "function") return 0;
+  const large = jar.classList.contains("goal-jar-large");
+  const step = large ? 8 : 6;
+  const height = jar.offsetHeight || 100;
+  const stack = jar.querySelector(".goal-jar-stack");
+  const coins = stack.querySelectorAll(".goal-coin");
+  const gap = 150, fall = 620;
+  if (to > from) {
+    const first = Math.max(from, to - 5);   // at most five coins fall; any more are just there
+    for (let i = first; i < to; i++) {
+      const k = i - first, x = jarJitter(i, large) + "px";
+      coins[i]?.animate([
+        { transform: `translate(${x}, ${-(height - i * step) - 12}px) rotateX(70deg) rotate(-18deg)`, opacity: 1 },
+        { transform: `translate(${x}, 0) rotateX(0) rotate(0)`, offset: .75 },
+        { transform: `translate(${x}, -5px)`, offset: .87 },
+        { transform: `translate(${x}, 0)` }
+      ], { duration: fall, delay: k * gap, easing: "cubic-bezier(.5,0,.75,0)", fill: "backwards" });
+    }
+    return (to - first - 1) * gap + fall;
+  }
+  const lifted = Math.min(from - to, 5);
+  for (let k = 0; k < lifted; k++) {
+    const i = from - 1 - k, x = jarJitter(i, large) + "px";
+    stack.insertAdjacentHTML("beforeend", jarCoinHtml(i, large));
+    const ghost = stack.lastElementChild;
+    ghost.animate([
+      { transform: `translate(${x}, 0)`, opacity: 1 },
+      { transform: `translate(${x}, ${-(height - i * step) - 12}px) rotate(14deg)`, opacity: 0 }
+    ], { duration: 520, delay: k * 110, easing: "cubic-bezier(.25,.6,.4,1)", fill: "both" }).finished
+      .then(() => ghost.remove(), () => ghost.remove());
+  }
+  return (lifted - 1) * 110 + 520;
 }
 
 function renderGoals(monthStarted) {
@@ -1025,8 +1087,8 @@ function renderGoals(monthStarted) {
     return;
   }
   goalsListEl.innerHTML = goals.map(g => `
-    <button type="button" class="goal-row" data-goal-id="${esc(g.id)}" aria-label="${esc(g.name)}: ${esc(cur())} ${fmt(g.saved)} of ${esc(cur())} ${fmt(g.target)}, ${goalPct(g)}%">
-      ${goalRingHtml(g)}
+    <button type="button" class="goal-row goal-tile" data-goal-id="${esc(g.id)}" aria-label="${esc(g.name)}: ${esc(cur())} ${fmt(g.saved)} of ${esc(cur())} ${fmt(g.target)}, ${goalPct(g)}%">
+      ${goalJarHtml(g, false)}
       <span class="goal-row-main">
         <strong>${esc(g.name)}</strong>
         <span>${esc(cur())} ${fmt(g.saved)} of ${esc(cur())} ${fmt(g.target)}</span>
@@ -1109,7 +1171,7 @@ function showGoalSheetError(message) {
 function renderGoalSheet() {
   const g = goalById(openGoalId);
   if (!g) return;
-  document.getElementById("goal-sheet-ring").outerHTML = goalRingHtml(g, true).replace('class="goal-ring', 'id="goal-sheet-ring" class="goal-ring');
+  document.getElementById("goal-sheet-jar").outerHTML = goalJarHtml(g, true, "goal-sheet-jar");
   document.getElementById("goal-sheet-name").textContent = g.name;
   document.getElementById("goal-sheet-figures").textContent =
     `${cur()} ${fmt(g.saved)} of ${cur()} ${fmt(g.target)}` + (g.by ? ` · by ${periodShort(g.by)} ${g.by.slice(0, 4)}` : "");
@@ -1147,6 +1209,7 @@ function moveGoalMoney(type) {
     showGoalSheetError(`This goal holds ${cur()} ${fmt(g.saved)}.`); return;
   }
   const wasReached = moneyCents(g.saved) >= moneyCents(g.target);
+  const before = { large: jarCoinCount(g, true), small: jarCoinCount(g, false) };
   const ok = runMoneyAction(() => {
     const live = goalById(g.id);
     if (!Array.isArray(data.goalMoves)) data.goalMoves = [];
@@ -1161,9 +1224,18 @@ function moveGoalMoney(type) {
   calculateRemaining();
   renderGoalSheet();
   const now = goalById(g.id);
+  const tile = document.querySelector(`#goals-list .goal-tile[data-goal-id="${CSS.escape(now.id)}"] .goal-jar`);
+  const took = Math.max(
+    animateGoalJar(document.getElementById("goal-sheet-jar"), before.large, jarCoinCount(now, true)),
+    animateGoalJar(tile, before.small, jarCoinCount(now, false)));
   if (type === "in" && !wasReached && moneyCents(now.saved) >= moneyCents(now.target)) {
-    closeGoalSheet();
-    celebrateGoal(now);
+    // Let the last coin land and the lid light up before the celebration.
+    const id = now.id;
+    setTimeout(() => {
+      if (openGoalId === id) closeGoalSheet();
+      const reached = goalById(id);
+      if (reached) celebrateGoal(reached);
+    }, took ? took + 350 : 0);
   } else {
     showNotice(type === "in" ? `${cur()} ${fmt(amount)} added to ${now.name}` : `${cur()} ${fmt(amount)} back in Available`);
   }

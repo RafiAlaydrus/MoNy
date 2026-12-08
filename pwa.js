@@ -51,6 +51,30 @@
           <ellipse cx="2" cy="66" rx="16" ry="4" fill="#000" opacity=".15"/>
         </g>
       </svg>`
+    },
+    {
+      version: "v1.57.0",
+      title: "Coin jars",
+      text: "Every goal is now a jar of coins. Add money and watch coins drop in and the stack rise; take some out and they lift away. Fill it to the top and the lid lights up gold.",
+      tab: "home",
+      spot: "#goals-section",
+      art: `<svg viewBox="0 0 320 160" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A glass jar with a stack of gold coins and a coin dropping in">
+        <defs>
+          <linearGradient id="wj-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1c1c1e"/><stop offset="1" stop-color="#3a2f00"/></linearGradient>
+          <radialGradient id="wj-coin" cx=".5" cy=".35" r=".6"><stop offset="0" stop-color="#ffe680"/><stop offset=".55" stop-color="#f5c400"/><stop offset="1" stop-color="#d9a400"/></radialGradient>
+        </defs>
+        <rect width="320" height="160" fill="url(#wj-bg)"/>
+        <circle cx="160" cy="70" r="90" fill="#ffd60a" opacity=".08"/>
+        <g fill="#ffd60a" opacity=".85"><path d="M70 50l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/><path d="M252 104l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path d="M236 40l1.5 3.5 3.5 1.5-3.5 1.5-1.5 3.5-1.5-3.5-3.5-1.5 3.5-1.5z"/></g>
+        <g transform="translate(160 0)">
+          <ellipse cx="0" cy="121" rx="22" ry="6" fill="#a87b00"/><ellipse cx="0" cy="118" rx="22" ry="6" fill="url(#wj-coin)"/><ellipse cx="0" cy="118" rx="8" ry="2.5" fill="none" stroke="#a87b00" stroke-opacity=".6"/><ellipse cx="0" cy="113" rx="22" ry="6" fill="#a87b00"/><ellipse cx="0" cy="110" rx="22" ry="6" fill="url(#wj-coin)"/><ellipse cx="0" cy="110" rx="8" ry="2.5" fill="none" stroke="#a87b00" stroke-opacity=".6"/><ellipse cx="0" cy="105" rx="22" ry="6" fill="#a87b00"/><ellipse cx="0" cy="102" rx="22" ry="6" fill="url(#wj-coin)"/><ellipse cx="0" cy="102" rx="8" ry="2.5" fill="none" stroke="#a87b00" stroke-opacity=".6"/><ellipse cx="0" cy="97" rx="22" ry="6" fill="#a87b00"/><ellipse cx="0" cy="94" rx="22" ry="6" fill="url(#wj-coin)"/><ellipse cx="0" cy="94" rx="8" ry="2.5" fill="none" stroke="#a87b00" stroke-opacity=".6"/><ellipse cx="0" cy="89" rx="22" ry="6" fill="#a87b00"/><ellipse cx="0" cy="86" rx="22" ry="6" fill="url(#wj-coin)"/><ellipse cx="0" cy="86" rx="8" ry="2.5" fill="none" stroke="#a87b00" stroke-opacity=".6"/><ellipse cx="0" cy="81" rx="22" ry="6" fill="#a87b00"/><ellipse cx="0" cy="78" rx="22" ry="6" fill="url(#wj-coin)"/><ellipse cx="0" cy="78" rx="8" ry="2.5" fill="none" stroke="#a87b00" stroke-opacity=".6"/><ellipse cx="0" cy="73" rx="22" ry="6" fill="#a87b00"/><ellipse cx="0" cy="70" rx="22" ry="6" fill="url(#wj-coin)"/><ellipse cx="0" cy="70" rx="8" ry="2.5" fill="none" stroke="#a87b00" stroke-opacity=".6"/><ellipse cx="0" cy="65" rx="22" ry="6" fill="#a87b00"/><ellipse cx="0" cy="62" rx="22" ry="6" fill="url(#wj-coin)"/><ellipse cx="0" cy="62" rx="8" ry="2.5" fill="none" stroke="#a87b00" stroke-opacity=".6"/>
+          <path d="M-38 34v92q0 18 18 18h40q18 0 18-18V34" fill="#fff" fill-opacity=".05" stroke="#fff" stroke-opacity=".35" stroke-width="4"/>
+          <rect x="-30" y="44" width="5" height="70" rx="2.5" fill="#fff" opacity=".14"/>
+          <rect x="-44" y="24" width="88" height="12" rx="5" fill="#ffd60a"/>
+          <g transform="translate(6 6) rotate(-20)"><ellipse rx="14" ry="14" fill="url(#wj-coin)" stroke="#a87b00" stroke-width="2"/><ellipse rx="7" ry="7" fill="none" stroke="#a87b00" stroke-opacity=".6"/></g>
+          <path d="M6 -6v-10M-6 -2l-6-6M18 -2l6-6" stroke="#ffd60a" stroke-width="2.5" stroke-linecap="round" opacity=".8" transform="translate(0 4)"/>
+        </g>
+      </svg>`
     }
   ];
   const versionParts = v => String(v || "").replace(/^v/, "").split(".").map(n => parseInt(n, 10) || 0);

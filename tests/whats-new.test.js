@@ -2,7 +2,7 @@
    never for a fix, never on a fresh install. "Show me" takes the user to the
    feature, "Skip" just closes it, and either way it does not come back. */
 const { chromium } = require('playwright');
-const { serve, reporter, openApp, KEY, baseSettings, baseMonth, ROOT } = require('./lib');
+const { serve, reporter, openApp, KEY, baseSettings, baseMonth, ROOT, TMP } = require('./lib');
 const CURRENT = require('fs').readFileSync(require('path').join(ROOT, 'index.html'), 'utf8').match(/setting-version">(v[0-9.]+)/)[1];
 
 (async () => {
@@ -11,6 +11,7 @@ const CURRENT = require('fs').readFileSync(require('path').join(ROOT, 'index.htm
   const state = p => p.evaluate(() => ({
     card: !document.getElementById('whats-new').classList.contains('hidden'),
     title: document.getElementById('whats-new-title').textContent,
+    list: document.getElementById('whats-new-list').textContent.replace(/\s+/g, ' '),
     banner: !document.getElementById('updated-banner').classList.contains('hidden'),
     key: localStorage.getItem('mony-whats-new'),
     version: document.querySelector('.setting-version').textContent.trim()
@@ -26,12 +27,25 @@ const CURRENT = require('fs').readFileSync(require('path').join(ROOT, 'index.htm
     return res.fix === 0 && res.from154.join() === 'Savings goals' && res.skipped === 1 && res.back === 0 && res.order ? JSON.stringify(res) : 'FAILED: ' + JSON.stringify(res);
   });
 
-  await check('updating from v1.54.1: the card shows "Savings goals", not the small notice', async () => {
+  await check('updating from v1.54.1: one card lists every feature since (Savings goals, Coin jars), not the small notice', async () => {
     const r = await openApp(b, base, { seed: seed('v1.54.1') }); await r.p.waitForTimeout(800); const s = await state(r.p);
     await r.ctx.close();
-    return s.card && s.title === 'Savings goals' && !s.banner && s.key === '["v1.55.0"]' && !r.errs.length ? `card: "${s.title}"` : 'FAILED: ' + JSON.stringify({ s, errs: r.errs });
+    return s.card && s.title === "What's new" && /Coin jars/.test(s.list) && /Savings goals/.test(s.list) && s.list.indexOf('Coin jars') < s.list.indexOf('Savings goals') && !s.banner && /v1\.55\.0/.test(s.key) && !r.errs.length ? `card lists: newest first` : 'FAILED: ' + JSON.stringify({ s, errs: r.errs });
   });
 
+  await check('updating from v1.56.2: only Coin jars, with its own title and picture', async () => {
+    const r = await openApp(b, base, { seed: seed('v1.56.2') }); await r.p.waitForTimeout(800); const s = await state(r.p);
+    const art = await r.p.evaluate(() => !!document.querySelector('#whats-new-art svg')); await r.ctx.close();
+    return s.card && s.title === 'Coin jars' && art && !/Savings goals/.test(s.list) ? 'Coin jars card with picture' : 'FAILED: ' + JSON.stringify({ s, art });
+  });
+
+  await check('Coin jars "Show me" opens Home at the Goals card', async () => {
+    const r = await openApp(b, base, { seed: { ...seed('v1.56.2'), [KEY.settings]: baseSettings({ schemaVersion: 3, activeTab: 'spending' }) } }); await r.p.waitForTimeout(800);
+    await r.p.click('.whats-new-go'); await r.p.waitForTimeout(800);
+    const out = await r.p.evaluate(() => { const g = document.getElementById('goals-section'); const rect = g.getBoundingClientRect(); return { home: !document.getElementById('tab-home').classList.contains('hidden'), spot: g.classList.contains('whats-new-spot'), onScreen: rect.top < innerHeight && rect.bottom > 0 }; });
+    await r.ctx.close();
+    return out.home && out.spot && out.onScreen && !r.errs.length ? 'Home open, Goals highlighted' : 'FAILED: ' + JSON.stringify({ out, errs: r.errs });
+  });
   await check('it floats in the middle of the screen with the picture on top, and a swipe down does not dismiss it', async () => {
     const r = await openApp(b, base, { seed: seed('v1.54.1') }); await r.p.waitForTimeout(900);
     const box = await r.p.evaluate(() => { const c = document.querySelector('#whats-new .modal-card').getBoundingClientRect(); const a = document.querySelector('#whats-new-art svg')?.getBoundingClientRect(); return { top: c.top, bottom: c.bottom, h: innerHeight, artTop: a ? a.top - c.top : null, artW: a ? Math.round(a.width - c.width) : null }; });
@@ -44,7 +58,7 @@ const CURRENT = require('fs').readFileSync(require('path').join(ROOT, 'index.htm
   await check('"Show me" opens Home at the Goals card and highlights it; the card never comes back', async () => {
     const r = await openApp(b, base, { seed: { ...seed('v1.54.1'), [KEY.settings]: baseSettings({ schemaVersion: 2, activeTab: 'spending' }) } });
     await r.p.waitForTimeout(800);
-    await r.p.click('.whats-new-go'); await r.p.waitForTimeout(500);
+    await r.p.locator('.whats-new-item', { hasText: 'Savings goals' }).locator('.whats-new-go').click(); await r.p.waitForTimeout(500);
     const after = await r.p.evaluate(() => {
       const g = document.getElementById('goals-section'); const rect = g.getBoundingClientRect();
       return { home: !document.getElementById('tab-home').classList.contains('hidden'), spot: g.classList.contains('whats-new-spot'), onScreen: rect.top < innerHeight && rect.bottom > 0 };
@@ -76,9 +90,15 @@ const CURRENT = require('fs').readFileSync(require('path').join(ROOT, 'index.htm
     return !a.card && !c.card && !a.banner && !c.banner ? 'nothing shown' : 'FAILED: ' + JSON.stringify({ a, c });
   });
 
-  await check('a fix-only update (v1.55.0 -> this one) shows the small notice, not the card', async () => {
-    const r = await openApp(b, base, { seed: seed('v1.55.0') }); await r.p.waitForTimeout(800); const s = await state(r.p); await r.ctx.close();
-    return CURRENT !== 'v1.55.0' && !s.card && s.banner ? `small notice for ${CURRENT}` : 'FAILED: ' + JSON.stringify({ CURRENT, s });
+  await check('a fix-only update (this version -> one patch above, not in the list) shows the small notice, not the card', async () => {
+    const fs = require('fs'), path = require('path');
+    const parts = CURRENT.slice(1).split('.').map(Number); const FIX = `v${parts[0]}.${parts[1]}.${parts[2] + 1}`;
+    const dir = path.join(TMP, 'whats-new-fix'); fs.rmSync(dir, { recursive: true, force: true });
+    fs.cpSync(ROOT, dir, { recursive: true, filter: src => !/[\\/](\.git|tests|node_modules)([\\/]|$)/.test(src.slice(ROOT.length)) });
+    const html = path.join(dir, 'index.html'); fs.writeFileSync(html, fs.readFileSync(html, 'utf8').replace(/setting-version">v[0-9.]+/, `setting-version">${FIX}`));
+    const fixSrv = await serve(dir);
+    const r = await openApp(b, fixSrv.base, { seed: seed(CURRENT) }); await r.p.waitForTimeout(800); const s = await state(r.p); await r.ctx.close(); fixSrv.server.close();
+    return s.version === FIX && !s.card && s.banner ? `${CURRENT} -> ${FIX}: small notice only` : 'FAILED: ' + JSON.stringify({ FIX, s });
   });
 
   await check('an unanswered card survives a later small update: it still shows, then goes for good once answered', async () => {
@@ -86,7 +106,7 @@ const CURRENT = require('fs').readFileSync(require('path').join(ROOT, 'index.htm
     const r = await openApp(b, base, { seed: { ...seed('v1.55.0'), 'mony-whats-new': '["v1.55.0"]' } }); await r.p.waitForTimeout(900);
     const s1 = await state(r.p); await r.p.click('#whats-new-skip'); await r.p.waitForTimeout(300);
     await r.p.reload(); await r.p.waitForTimeout(1200); const s2 = await state(r.p); await r.ctx.close();
-    return s1.card && s1.title === 'Savings goals' && !s1.banner && !s2.card && !s2.banner ? 'card still there after the fix update; gone once skipped' : 'FAILED: ' + JSON.stringify({ s1, s2 });
+    return s1.card && /Savings goals/.test(s1.list) && !s1.banner && !s2.card && !s2.banner ? 'card still there after the fix update; gone once skipped' : 'FAILED: ' + JSON.stringify({ s1, s2 });
   });
 
   await check('it waits for an open dialog to close before showing', async () => {

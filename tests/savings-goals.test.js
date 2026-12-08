@@ -80,7 +80,7 @@ const { serve, reporter, openApp, KEY, baseSettings, baseMonth, ymd, today } = r
     const err = await p.textContent('#goal-sheet-error'); return /holds RM 300.00/.test(err) ? err : 'FAILED: ' + err;
   });
   await check('reaching the target shows the celebration', async () => {
-    await p.fill('#goal-amount', '700'); await p.click('#goal-add-money'); await p.waitForTimeout(500);
+    await p.fill('#goal-amount', '700'); await p.click('#goal-add-money'); await p.waitForSelector('#goal-done:not(.hidden)', { timeout: 5000 }).catch(() => {}); await p.waitForTimeout(300);
     const shown = await p.isVisible('#goal-done'); const text = await p.textContent('#goal-done-text'); const { s } = await stored();
     await p.click('#goal-done-ok'); await p.waitForTimeout(250);
     return shown && /RM 1,000.00 for Japan trip/.test(text) && s.goals[0].reachedAt ? text : 'FAILED: ' + JSON.stringify({ shown, text });
