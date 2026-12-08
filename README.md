@@ -157,7 +157,7 @@ still reached from the icons in the header, on any tab.
 - **Endless tracking** — turn monthly cycles off and keep one continuous ledger
 - **Custom period** — choose your own dates (e.g. 29 Nov – 31 Dec); when it
   ends it is saved to History and the next step is your choice
-- **Savings goals** — save toward something with a progress ring, an optional
+- **Savings goals** — save toward something in a coin jar that fills as you save, an optional
   target date and a "how much a month" hint; goal money stays put when the
   month changes
 - **What's new card** — after an update that adds a feature, a card says what
@@ -641,6 +641,11 @@ where a month's opening balance came from.
 
 The **Goals** card on Home holds what you're saving for. Tap **+ New goal**,
 give it a name and a target, and optionally a target date.
+
+Each goal is a **coin jar**, two to a row: the stack of coins is the share of
+the target saved. Adding money drops coins in, taking money out lifts them
+away, and a full jar's lid lights up gold with a FULL badge (with Reduce
+Motion on, the stack simply updates).
 
 - Tap a goal to **Add money** or **Take out**. Adding takes the money from
   Available; it is set aside, not spent, so your Spent figure and chart don't
