@@ -32,6 +32,12 @@ const { serve, reporter, openApp, KEY, baseSettings, baseMonth } = require('./li
     const r = await p.evaluate(() => [...document.querySelectorAll('.goal-tile')].map(t => Math.round(t.getBoundingClientRect().top)));
     return r[0] === r[1] && r[2] === r[3] && r[2] > r[0] ? 'two per row' : 'FAILED: ' + JSON.stringify(r);
   });
+  await check('a single goal sits in the middle of the card, not on the left', async () => {
+    const r = await openApp(b, base, { seed: { [KEY.data]: baseMonth(), [KEY.settings]: baseSettings({ schemaVersion: 3, goals: [goals()[0]] }) } });
+    const m = await r.p.evaluate(() => { const l = document.getElementById('goals-list').getBoundingClientRect(), t = document.querySelector('.goal-tile').getBoundingClientRect(); return { left: Math.round(t.left - l.left), right: Math.round(l.right - t.right), w: Math.round(t.width), list: Math.round(l.width) }; });
+    await r.ctx.close();
+    return Math.abs(m.left - m.right) <= 1 && m.w < m.list * 0.6 ? `centred (${m.left}px each side, ${m.w}px wide)` : 'FAILED: ' + JSON.stringify(m);
+  });
   await check('adding money drops coins into the sheet jar and the Home jar, and the stack rises', async () => {
     await p.click('.goal-tile[data-goal-id="g1"]'); await p.waitForTimeout(400);
     const before = await p.evaluate(() => document.querySelectorAll('#goal-sheet-jar .goal-coin').length);

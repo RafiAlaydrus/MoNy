@@ -4,6 +4,11 @@ What changed in each release of MoNy. Newest first. Your saved data is never
 reset by an update: every release below keeps existing records exactly as they
 were, and `tests/upgrade-from-old-version.test.js` checks that on every change.
 
+## v1.57.2 — 8 Dec 2026
+
+- A single savings goal now sits in the middle of the Goals card instead of
+  the left.
+
 ## v1.57.1 — 8 Dec 2026
 
 - "Editing paused" now names the error behind it in small print, so a

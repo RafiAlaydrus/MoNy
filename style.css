@@ -3147,6 +3147,8 @@ body.scroll-locked {
   border: 0; border-radius: 22px; background: var(--surface-card); color: inherit; font: inherit; text-align: center; cursor: pointer;
 }
 .goal-row:active { opacity: .7; }
+/* One goal on its own sits in the middle instead of the left. */
+.goal-row:only-child { grid-column: 1 / -1; justify-self: center; width: calc(50% - 6px); }
 .goal-row-main { display: flex; flex-direction: column; gap: 3px; width: 100%; min-width: 0; }
 .goal-row-main strong { overflow: hidden; color: var(--text-primary); font-size: 15px; text-overflow: ellipsis; white-space: nowrap; }
 .goal-row-main span { color: var(--text-secondary); font-size: 12px; }
