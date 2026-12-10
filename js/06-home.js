@@ -401,7 +401,13 @@ function calculateRemaining(skipChart = false) {
   const reserved = moneyValue(Math.max(breakdown.inWallets, 0));
   document.getElementById("summary-spent").textContent = `${cur()} ${fmt(breakdown.spent)}`;
   document.getElementById("summary-bills").textContent = `${cur()} ${fmt(unpaidPriorityOf(data))}`;
-  document.getElementById("summary-wallets").textContent = `${cur()} ${fmt(reserved)}`;
+  /* In MoNy: everything MoNy says you still hold - Available, what is left in
+     wallets and what sits in savings goals - so it can be checked against a
+     bank balance. Added in whole cents. */
+  const inMonyCents = moneyCents(getMainRemaining()) + moneyCents(breakdown.inWallets) +
+    goalsList().reduce((sum, g) => sum + moneyCents(g.saved), 0);
+  document.getElementById("summary-in-mony").textContent =
+    `${inMonyCents < 0 ? "-" : ""}${cur()} ${fmt(Math.abs(inMonyCents) / 100)}`;
   /* Real spending only. Money moved into a wallet has left the Available
      figure but has not been spent, so counting it here made the bar read
      "40% spent" beside a Spent figure of RM 12. */
@@ -1096,6 +1102,10 @@ function renderGoals(monthStarted) {
       </span>
     </button>`).join("");
 }
+
+document.getElementById("in-mony-info")?.addEventListener("click", () => {
+  appAlert("All the money MoNy says you still have: Available, plus what's left in your wallets, plus your savings goals. It should match your bank balance. If it doesn't, an entry may be missing or recorded twice.", "In MoNy");
+});
 
 goalsListEl?.addEventListener("click", event => {
   const row = event.target.closest(".goal-row");

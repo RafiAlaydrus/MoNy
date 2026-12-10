@@ -48,7 +48,7 @@ async function figures(p) {
       income: t.totalIncome === null ? null : moneyValue(t.totalIncome), spent: moneyValue(t.spent), inWallets: moneyValue(t.inWallets),
       available: moneyValue(getMainRemaining()), billsLeft: moneyValue(unpaidPriorityOf(data)), wallets,
       categories: Object.fromEntries(Object.entries(t.categories).map(([k, v]) => [k, moneyValue(v)])),
-      screen: { available: txt('remaining-money'), spent: txt('summary-spent'), bills: txt('summary-bills'), wallets: txt('summary-wallets'), income: txt('total-income-display'),
+      screen: { available: txt('remaining-money'), spent: txt('summary-spent'), bills: txt('summary-bills'), inMony: txt('summary-in-mony'), income: txt('total-income-display'),
         daily: shown(document.getElementById('daily-line')) ? txt('daily-line') : '(hidden)', projection: shown(document.getElementById('projection-line')) ? txt('projection-line') : '(hidden)',
         warning: shown(document.getElementById('budget-warning')) ? txt('budget-warning') : '',
         blockedCard: shown(document.getElementById('rollover-blocked')), unpaidCard: shown(document.getElementById('unpaid-carry')) ? txt('unpaid-carry-text') : '',

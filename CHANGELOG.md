@@ -4,6 +4,13 @@ What changed in each release of MoNy. Newest first. Your saved data is never
 reset by an update: every release below keeps existing records exactly as they
 were, and `tests/upgrade-from-old-version.test.js` checks that on every change.
 
+## v1.57.3 — 10 Dec 2026
+
+- Home's "In wallets" box is now **In MoNy**: Available plus what's left in
+  your wallets plus your savings goals - all the money MoNy says you still
+  have, to check against your bank balance. The small "i" beside it explains
+  it. "In wallets" still shows in the Total Spent card. Records are unchanged.
+
 ## v1.57.2 — 8 Dec 2026
 
 - A single savings goal now sits in the middle of the Goals card instead of

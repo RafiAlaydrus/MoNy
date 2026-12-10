@@ -3256,3 +3256,11 @@ body.scroll-locked {
 /* The error behind "Editing paused", small enough not to alarm, there so a
    screenshot is enough to find the cause. */
 .session-detail { margin: -4px 0 12px; color: var(--text-tertiary); font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; }
+
+/* The small "i" beside In MoNy that explains the figure. */
+.cycle-summary .summary-cell .info-dot {
+  display: inline-grid; place-items: center; width: 15px; height: 15px; margin: -2px 0 0 5px; padding: 0; vertical-align: middle;
+  border: 1px solid currentColor; border-radius: 50%; background: none; color: var(--text-tertiary);
+  font: 600 9px/1 -apple-system, system-ui, sans-serif; text-transform: none; cursor: pointer;
+}
+.cycle-summary .summary-cell .info-dot:active { opacity: .6; }
