@@ -349,27 +349,42 @@
       inWallets += moneyCents(walletBalanceOf(wd));
     });
 
-    let excess = 0;
+    // Reimbursements are applied in a way that does not depend on the order
+    // they were entered in. First every category's reimbursements, added
+    // together, cancel that category's own spending. Whatever its own
+    // category could not absorb is pooled, and the pool then cancels the
+    // largest remaining categories (ties broken by name, so the split is
+    // the same however the entries or keys happen to be ordered). Only what
+    // is still left after that is new money. Totals are identical to netting
+    // one entry at a time; only which categories shrink can differ.
+    const refundsByCat = {};
     (d.secondChoice || []).forEach(i => {
       if (!isReimbursement(i)) return;
-
-      let left = moneyCents(i.amount);
       const own = i.category || "Others";
-      const order = [own].concat(
-        Object.keys(categories)
-          .filter(c => c !== own)
-          .sort((a, b) => categories[b] - categories[a])
-      );
-
-      order.forEach(c => {
-        if (left <= 0) return;
-        const available = categories[c] || 0;
-        const used = Math.min(available, left);
-        if (used > 0) { categories[c] = available - used; left -= used; }
-      });
-
-      if (left > 0) excess += left;
+      refundsByCat[own] = (refundsByCat[own] || 0) + moneyCents(i.amount);
     });
+
+    let pool = 0;
+    Object.keys(refundsByCat).forEach(c => {
+      const available = Math.max(0, categories[c] || 0);
+      const used = Math.min(available, refundsByCat[c]);
+      if (used > 0) categories[c] = available - used;
+      pool += refundsByCat[c] - used;
+    });
+
+    if (pool > 0) {
+      Object.keys(categories)
+        .filter(c => categories[c] > 0)
+        .sort((a, b) => (categories[b] - categories[a]) || (a < b ? -1 : a > b ? 1 : 0))
+        .forEach(c => {
+          if (pool <= 0) return;
+          const used = Math.min(categories[c], pool);
+          categories[c] -= used;
+          pool -= used;
+        });
+    }
+
+    const excess = pool;
 
     // Drop categories the reimbursements emptied
     Object.keys(categories).forEach(c => {

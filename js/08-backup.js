@@ -957,6 +957,13 @@ function renderBackupReminder() {
   if (!renderBackupReminder.ready) return;
   const card = document.getElementById("backup-reminder");
   if (!card) return;
+  if (snapshotWarningDue()) {
+    card.classList.remove("hidden");
+    document.getElementById("backup-reminder-title").textContent = "Recovery copy not updated";
+    document.getElementById("backup-reminder-text").textContent =
+      "Your automatic recovery copy couldn't be updated because storage is almost full. Export a backup now.";
+    return;
+  }
   const lastExport = readReminderTime(LAST_EXPORT_KEY);
   const since = lastExport || readReminderTime(FIRST_SEEN_KEY) || Date.now();
   const hasRecords = !monthIsUnset(data) || Object.keys(archive).length > 0;

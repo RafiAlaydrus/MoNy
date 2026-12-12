@@ -406,8 +406,8 @@ function calculateRemaining(skipChart = false) {
      bank balance. Added in whole cents. */
   const inMonyCents = moneyCents(getMainRemaining()) + moneyCents(breakdown.inWallets) +
     goalsList().reduce((sum, g) => sum + moneyCents(g.saved), 0);
-  document.getElementById("summary-in-mony").textContent =
-    `${inMonyCents < 0 ? "-" : ""}${cur()} ${fmt(Math.abs(inMonyCents) / 100)}`;
+  /* Same form as Available ("RM −150.00"), so a negative never reads two ways. */
+  document.getElementById("summary-in-mony").textContent = `${cur()} ${fmt(inMonyCents / 100)}`;
   /* Real spending only. Money moved into a wallet has left the Available
      figure but has not been spent, so counting it here made the bar read
      "40% spent" beside a Spent figure of RM 12. */

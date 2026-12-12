@@ -712,7 +712,10 @@ function showNotice(message) {
   /* Tracked, not fire-and-forget. This shares one toast element with the undo
      stack, so an untracked timer kept running after a later showUndo had
      taken the toast over - and then hid it mid-countdown, pulling the Undo
-     button away from under the user. Storing it lets showTopUndo cancel it. */
+     button away from under the user. Storing it lets showTopUndo cancel it.
+     A notice shown while an earlier one is still up cancels the earlier
+     timer, or that timer would hide the new notice early. */
+  if (noticeTimeout) clearTimeout(noticeTimeout);
   noticeTimeout = setTimeout(() => {
     noticeTimeout = null;
     undoToast.classList.add("fading");

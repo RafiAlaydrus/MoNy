@@ -1074,8 +1074,53 @@ function saveSnapshot() {
       priorityBackup: load(BACKUP_PRIORITY_KEY, null) || []
     }));
     renderBackupStatus();
-  } catch (_) { /* The regular write already reports quota failures. */ }
+    if (saveSnapshot.failed) {
+      saveSnapshot.failed = false;
+      renderBackupReminder();
+    }
+  } catch (_) {
+    /* The regular write can succeed while this larger copy does not fit, so
+       its own failure is not reported by save(). Remembered in memory only
+       (no new stored key) and said once per session on the Home backup
+       card; saving itself carries on regardless. */
+    if (!saveSnapshot.failed) {
+      saveSnapshot.failed = true;
+      renderBackupReminder();
+    }
+  }
 }
+
+/* Properties of the hoisted function rather than top-level lets, so any code
+   that runs during start-up can read them. `failed` clears on the next
+   successful copy; `noticeDismissed` keeps the warning to once per session. */
+saveSnapshot.failed = saveSnapshot.failed || false;
+saveSnapshot.noticeDismissed = false;
+
+/* True while the Home backup card should be telling the user that the
+   recovery copy could not be updated. Read by renderBackupReminder. */
+function snapshotWarningDue() {
+  return !!saveSnapshot.failed && !saveSnapshot.noticeDismissed;
+}
+
+/* Dismissing (or acting on) the recovery-copy warning hides it for this
+   session only. It must not snooze the ordinary 30-day reminder, so "Later"
+   is handled here, ahead of the regular handler registered in the backup
+   code, and stops there while this warning is the one on show. */
+(function () {
+  const later = document.getElementById("backup-reminder-later");
+  const exportBtn = document.getElementById("backup-reminder-export");
+  if (later) later.addEventListener("click", event => {
+    if (!snapshotWarningDue()) return;
+    saveSnapshot.noticeDismissed = true;
+    event.stopImmediatePropagation();
+    renderBackupReminder();
+  });
+  if (exportBtn) exportBtn.addEventListener("click", () => {
+    if (!snapshotWarningDue()) return;
+    saveSnapshot.noticeDismissed = true;
+    setTimeout(renderBackupReminder, 0);
+  });
+})();
 
 /* `at` is the day the entries are dated: the cycle's first day, or for a
    custom period the first day of the month inside it that they belong to. */
