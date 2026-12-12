@@ -35,7 +35,10 @@ const OLD = require(SP + 'money.v1535.js'); const NEW = require(ROOT + '/money.j
       ];
       const to = OLD.monthTotalsOf(d, wallets), tn = NEW.monthTotalsOf(d, wallets);
       pairs.push(['spent', to.spent, tn.spent], ['inWallets', to.inWallets, tn.inWallets], ['excess', to.excess, tn.excess], ['income', to.totalIncome === null ? -1 : to.totalIncome, tn.totalIncome === null ? -1 : tn.totalIncome]);
-      const ck = new Set([...Object.keys(to.categories), ...Object.keys(tn.categories)]); ck.forEach(c => pairs.push(['cat ' + c, to.categories[c] || 0, tn.categories[c] || 0]));
+      /* v1.57.4 (audit BUG-006) spreads refund spill-over across categories the
+         same way whatever the entry order, so the per-category split may differ
+         from v1.53.5 on purpose. What it adds up to must not. */
+      const catSum = c => Object.values(c).reduce((a, v) => a + v, 0); pairs.push(['categories total', catSum(to.categories), catSum(tn.categories)]);
       const co = OLD.closingBalanceOf(d, wallets), cn = NEW.closingBalanceOf(d, wallets); pairs.push(['closing main', co.main, cn.main], ['closing total', co.total, cn.total]);
       for (const [name, a, b] of pairs) { const diff = Math.abs(a - b); worst = Math.max(worst, diff); if (!near(a, b, decimals === 2 ? 1e-6 : 0.0055 * 14)) { bad++; if (!firstBad) firstBad = `${name}: old ${a} new ${b}`; } }
       if (JSON.stringify(OLD.walletsCovering(d, wallets, 5).map(x => x.wallet.id)) !== JSON.stringify(NEW.walletsCovering(d, wallets, 5).map(x => x.wallet.id))) { bad++; firstBad = firstBad || 'walletsCovering order differs'; }
