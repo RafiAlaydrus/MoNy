@@ -3,9 +3,18 @@
   "private": true,
   "description": "Browser tests for MoNy. The app itself has no dependencies and no build step; nothing in this folder is needed to run it.",
   "scripts": {
-    "test": "node run-all.js"
+    "test": "node run-all.js",
+    "test:unit": "node audit/run-audit.cjs unit",
+    "test:dates": "node audit/run-audit.cjs dates",
+    "test:property": "node audit/run-audit.cjs property",
+    "test:e2e": "node audit/run-audit.cjs e2e",
+    "test:all": "node audit/run-audit.cjs all"
   },
   "devDependencies": {
-    "playwright": "1.63.0"
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "1.63.0",
+    "fast-check": "^3.23.2",
+    "playwright": "1.63.0",
+    "vitest": "^3.2.7"
   }
 }
