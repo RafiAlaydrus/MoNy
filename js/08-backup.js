@@ -222,6 +222,17 @@ function isValidStoredDate(value) {
     (typeof value === "string" && Number.isFinite(Date.parse(value)));
 }
 
+/* An entry's optional calendar day (see entryDay). Backups from before it
+   existed have none and stay valid; one that is present must be a real
+   YYYY-MM-DD, or the entry would show on a made-up day. */
+function hasBadDay(entry, field = "day") {
+  return isRecord(entry) && entry[field] !== undefined && !isValidYmd(entry[field]);
+}
+function badDayMessage(list, scope, what) {
+  return Array.isArray(list) && list.some(entry => hasBadDay(entry) || hasBadDay(entry, "paidDay"))
+    ? `${scope}'s ${what} has an entry whose day isn't a valid date like 2026-08-01.` : null;
+}
+
 function validateBillList(list, scope) {
   if (!Array.isArray(list)) return `${scope} is missing the priority bills list.`;
   const bad = list.find(b =>
@@ -233,7 +244,8 @@ function validateBillList(list, scope) {
     !isValidStoredDate(b.date) ||
     (b.paidAt !== undefined && !isValidStoredDate(b.paidAt))
   );
-  return bad === undefined ? null : `${scope}'s priority bills contain a malformed entry.`;
+  if (bad !== undefined) return `${scope}'s priority bills contain a malformed entry.`;
+  return badDayMessage(list, scope, "priority bills list");
 }
 
 function validateSecondChoiceList(list, scope) {
@@ -247,7 +259,8 @@ function validateSecondChoiceList(list, scope) {
     (item.txId !== undefined && !isNonEmptyString(item.txId)) ||
     !isValidStoredDate(item.date)
   );
-  return bad === undefined ? null : `${scope}'s spending list contains a malformed entry.`;
+  if (bad !== undefined) return `${scope}'s spending list contains a malformed entry.`;
+  return badDayMessage(list, scope, "spending list");
 }
 
 function validateWalletItems(items, scope) {
@@ -261,7 +274,8 @@ function validateWalletItems(items, scope) {
     (item.fromId !== undefined && !isNonEmptyString(item.fromId)) ||
     !isValidStoredDate(item.date)
   );
-  return bad === undefined ? null : `${scope} contains a malformed item.`;
+  if (bad !== undefined) return `${scope} contains a malformed item.`;
+  return badDayMessage(items, scope, "item list");
 }
 
 function validateWalletData(walletData, scope) {
@@ -373,6 +387,8 @@ function validateMonthData(d, scope) {
     !isNonEmptyString(m.goalId) || !isNonEmptyString(m.goalName) || !isValidStoredDate(m.date)))) {
     return `${scope}'s savings goal entries are malformed.`;
   }
+  const goalDays = badDayMessage(d.goalMoves, scope, "savings goal list");
+  if (goalDays) return goalDays;
   return null;
 }
 

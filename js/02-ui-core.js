@@ -550,6 +550,50 @@ function resolveDate(value) {
   ).toISOString();
 }
 
+/* THE CALENDAR DAY OF AN ENTRY
+
+   `date` is an instant (ISO, UTC). Turning it back into a day with the
+   CURRENT time zone moved entries after travelling: 07:00 on 1 Mar in Kuala
+   Lumpur is 28 Feb in UTC and Los Angeles, so the row read 28 Feb and was
+   marked outside the month. Entries created or re-dated since v1.57.x also
+   carry `day` - the local YYYY-MM-DD the user meant, fixed when it was
+   recorded - next to the unchanged `date`, which every total still uses.
+
+   entryDay() is the one place a day is read from an entry: its `day` when
+   that is a valid date, else the local day of `date` - exactly what older
+   versions showed, so entries without `day` look as they always did. It
+   also accepts a bare ISO string. Old entries are never rewritten. */
+function localYmd(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function isoDay(iso) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? "" : localYmd(d);
+}
+
+function entryDay(entry) {
+  if (entry && typeof entry === "object") return isValidYmd(entry.day) ? entry.day : isoDay(entry.date);
+  return isoDay(entry);
+}
+
+// The stored fields of a new entry dated at `iso`: the instant, and the local
+// day it falls on here and now.
+function entryStamp(iso) {
+  const day = isoDay(iso);
+  return day ? { date: iso, day } : { date: iso };
+}
+
+/* Sort key for date order: the calendar day first, then the instant within
+   it. For an entry without `day` this orders exactly as the timestamp did,
+   and an undated entry still sorts first. */
+function entrySortKey(entry) {
+  const date = String(entry && entry.date || "");
+  const day = entryDay(entry);
+  return day ? `${day}|${date}` : date;
+}
+
 /* The date shown on a transaction row.
  *
  * Rows used to render a bare "15 Jun" with no year, which hid two genuinely
@@ -562,12 +606,11 @@ function resolveDate(value) {
  * already checked. So rather than block or move them, the row says so - the
  * year appears, and `outside` marks it for a tooltip and dimmer styling.
  */
-function entryDateLabel(iso) {
-  if (!iso) return { text: "", outside: false };
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return { text: "", outside: false };
+function entryDateLabel(entry) {
+  const day = entryDay(entry);
+  if (!day) return { text: "", outside: false };
+  const d = new Date(day + "T00:00:00");
 
-  const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   const outside = settings.cycleEnabled !== false && !!(data.cycleStart && data.cycleNext)
     && (day < data.cycleStart || day >= data.cycleNext);
 
@@ -580,8 +623,8 @@ function entryDateLabel(iso) {
 }
 
 // The cell markup for a row's date, shared by both transaction tables.
-function dateCellHtml(iso) {
-  const { text, outside } = entryDateLabel(iso);
+function dateCellHtml(entry) {
+  const { text, outside } = entryDateLabel(entry);
   if (!outside) return `<td class="date-stamp">${esc(text)}</td>`;
   return `<td class="date-stamp is-outside" title="Dated outside this month, but counted in it">${esc(text)}</td>`;
 }

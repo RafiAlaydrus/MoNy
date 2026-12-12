@@ -193,7 +193,7 @@ function buildWalletItemRow(item, wallet, tbody, section) {
   row.innerHTML = `
     <td class="cell-name">${label}</td>
     <td class="cell-meta">${kind}</td>
-    ${dateCellHtml(item.date)}
+    ${dateCellHtml(item)}
     <td class="cell-amount ${isWalletInflow(item) ? "amount-in" : "amount-out"}">${isWalletInflow(item) ? "+" : "−"} ${esc(cur())} ${fmt(item.amount)}</td>
   `;
 
@@ -265,29 +265,29 @@ let historyRecordId = 0;
 
 function sortedTransactions(items) {
   const direction = settings.sortOrder === "newest" ? -1 : 1;
-  return [...items].sort((a, b) => direction * String(a.date || "").localeCompare(String(b.date || "")));
+  return [...items].sort((a, b) => direction * entrySortKey(a).localeCompare(entrySortKey(b)));
 }
 
 /* "Today", "Yesterday", or the date. The year is added when it is not this
    one, and when the entry falls outside the current cycle - the same cases in
    which the per-row date used to spell it out. */
-function dayHeading(iso) {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "Undated";
-  const today = new Date(); today.setHours(0, 0, 0, 0);
-  const day = new Date(date); day.setHours(0, 0, 0, 0);
-  const diff = Math.round((today - day) / 86400000);
+function dayHeading(entry) {
+  const ymd = entryDay(entry);
+  if (!ymd) return "Undated";
+  const todayYmd = todayString();
+  const diff = dayIndex(todayYmd) - dayIndex(ymd);
   if (diff === 0) return "Today";
   if (diff === 1) return "Yesterday";
-  const withYear = day.getFullYear() !== today.getFullYear() || entryDateLabel(iso).outside;
+  const day = new Date(ymd + "T00:00:00");
+  const withYear = ymd.slice(0, 4) !== todayYmd.slice(0, 4) || entryDateLabel(entry).outside;
   return day.toLocaleDateString("en-GB", withYear
     ? { weekday: "short", day: "numeric", month: "short", year: "numeric" }
     : { weekday: "short", day: "numeric", month: "short" });
 }
 
-function localDayKey(iso) {
-  const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? "" : `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+// Groups rows under one heading per calendar day (see entryDay).
+function localDayKey(entry) {
+  return entryDay(entry);
 }
 
 function renderPagedRecords(host, key, records, buildRecord, columns = 0, scope = "") {
@@ -324,7 +324,7 @@ function renderPagedRecords(host, key, records, buildRecord, columns = 0, scope 
     const end = Math.min(page.limit, records.length);
     for (; shown < end; shown++) {
       if (columns) {
-        const dayKey = localDayKey(records[shown].date);
+        const dayKey = localDayKey(records[shown]);
         if (dayKey !== lastDay) {
           lastDay = dayKey;
           const heading = document.createElement("tr");
@@ -332,7 +332,7 @@ function renderPagedRecords(host, key, records, buildRecord, columns = 0, scope 
           const cell = document.createElement("th");
           cell.colSpan = columns;
           cell.scope = "colgroup";
-          cell.textContent = dayHeading(records[shown].date);
+          cell.textContent = dayHeading(records[shown]);
           heading.appendChild(cell);
           fragment.appendChild(heading);
         }
@@ -527,7 +527,7 @@ function buildWalletSection(wallet) {
   // so the incremental row insert must be skipped in that case.
   function commitItem(type, name, amount, dateValue, rebuilt) {
     const wd = ensureWalletData(wallet.id);
-    wd.items.push({ name, amount, type, date: resolveDate(dateValue) });
+    wd.items.push({ name, amount, type, ...entryStamp(resolveDate(dateValue)) });
     if (!saveData()) { wd.items.pop(); return false; }
 
     if (rebuilt) {
@@ -610,7 +610,7 @@ function buildWalletSection(wallet) {
     const form = section.querySelector(".wallet-form");
     nameInput.value = item.name;
     amountInput.value = item.amount;
-    dateInput.value = dateInputValue(item.date);
+    dateInput.value = dateInputValue(item);
     dateInput.classList.toggle("is-empty", !dateInput.value);
 
     editing = {
@@ -662,7 +662,7 @@ function buildWalletSection(wallet) {
         const apply = () => {
           item.name = name;
           item.amount = amount;
-          item.date = editedDate(item, dateInput.value);
+          applyEditedDate(item, dateInput.value);
           saveData();
           renderWallet(wallet);
           calculateRemaining();
@@ -880,21 +880,24 @@ function executeTransfer(sourceWallet, destId, name, amount, date) {
   amount = Number(amount);
   const destName = transferPartyName(destId);
   const txId = "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  // Both halves carry the same instant and the same calendar day.
+  const day = isoDay(date);
+  const stamp = day ? { date, day } : { date };
 
   ensureWalletData(sourceWallet.id).items.push({
-    name, amount, type: "out", toId: destId, toName: destName, date, txId
+    name, amount, type: "out", toId: destId, toName: destName, ...stamp, txId
   });
 
   if (destId === "main") {
     // Returned money re-enters the main balance and shows in Second choice.
     // transfer:true keeps it out of Total Income - it is not new money.
     data.secondChoice.push({
-      name, category: "Transfer", amount, type: "add", date, txId, transfer: true
+      name, category: "Transfer", amount, type: "add", ...stamp, txId, transfer: true
     });
   } else {
     // Wallet-to-wallet money already left main, so it must not be deducted again
     ensureWalletData(destId).items.push({
-      name, amount, type: "in", fromId: sourceWallet.id, fromName: sourceWallet.name, date, txId
+      name, amount, type: "in", fromId: sourceWallet.id, fromName: sourceWallet.name, ...stamp, txId
     });
   }
 
@@ -1028,7 +1031,7 @@ function askWalletShortfall({ wallet, amount, available, transferName, proceed, 
       if (confirm(() => {
         if (!hasEnough(getMainRemaining(), shortfall)) return false;
         ensureWalletData(wallet.id).items.push({
-          name: `Top up for ${transferName}`, amount: shortfall, type: "add", date: new Date().toISOString()
+          name: `Top up for ${transferName}`, amount: shortfall, type: "add", ...entryStamp(new Date().toISOString())
         });
         return proceed();
       })) overspendCancel = null;
