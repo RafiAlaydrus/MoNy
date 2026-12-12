@@ -4,6 +4,28 @@ What changed in each release of MoNy. Newest first. Your saved data is never
 reset by an update: every release below keeps existing records exactly as they
 were, and `tests/upgrade-from-old-version.test.js` checks that on every change.
 
+## v1.57.4 — 12 Dec 2026
+
+Fixes from an outside audit. Records are unchanged; nothing is migrated.
+
+- Amounts: a comma and a dot are both the decimal point, so "12,50" saves
+  RM 12.50 (it used to save RM 1,250.00). "1,234.50" or "1.2.3" is refused
+  with a message. Valid amounts above RM 134 million are no longer refused.
+- Dates: new and edited entries remember their calendar day, so they keep
+  showing the right day (and stay inside their month) after the phone changes
+  time zone. An endless period's start date no longer shows a day early west
+  of UTC.
+- Refunds bigger than their own category are spread the same way whatever
+  order they were entered in. Totals were already right and are unchanged.
+- Import refuses amounts written as text.
+- If the automatic recovery copy can't be updated because storage is nearly
+  full, Home now says so and offers a backup.
+- In MoNy shows a negative the same way as Available.
+- A second notice no longer disappears early.
+- Accessibility: Settings controls, the income card and the bill setup button
+  have proper names, the Bills list is a real list, and the In MoNy "i" and
+  bill ticks are easier to tap (they look the same).
+
 ## v1.57.3 — 10 Dec 2026
 
 - Home's "In wallets" box is now **In MoNy**: Available plus what's left in
