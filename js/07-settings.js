@@ -265,13 +265,13 @@ sortSelect.addEventListener("change", () => {
 ========================= */
 
 const budgetLimitInput = document.getElementById("budget-limit-input");
-budgetLimitInput.value = settings.budgetLimit || "";
+budgetLimitInput.value = amountFieldText(settings.budgetLimit || "");
 
 budgetLimitInput.addEventListener("change", () => {
   const val = inputAmount(budgetLimitInput);
   if (budgetLimitInput.value.trim() && !(val > 0)) {
     notifyAmountProblem(budgetLimitInput);
-    budgetLimitInput.value = settings.budgetLimit || "";
+    budgetLimitInput.value = amountFieldText(settings.budgetLimit || "");
     return;
   }
   settings.budgetLimit = val > 0 ? val : null;

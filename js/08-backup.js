@@ -194,10 +194,23 @@ function isNonEmptyString(value) {
   return typeof value === "string" && value.trim().length > 0;
 }
 
+/* Amounts in a backup must be JSON numbers. No version of MoNy has written
+   one as text, and Number("7.50") used to let a hand-edited "7.50" (or " 7 ")
+   through. More than two decimals is NOT refused: versions before v1.53.6
+   stored amounts as typed (12.345), the app keeps such figures unchanged, and
+   an export from those books - or a browser recovery copy of them - must
+   still import and restore. */
 function isFiniteAmount(value, allowZero = false) {
-  if (value === null || value === "") return false;
-  const n = Number(value);
-  return Number.isFinite(n) && (allowZero ? n >= 0 : n > 0) && n <= MAX_AMOUNT;
+  return typeof value === "number" && Number.isFinite(value) &&
+    (allowZero ? value >= 0 : value > 0) && value <= MAX_AMOUNT;
+}
+
+/* A plainer reason for a refused amount, naming the entry, when the trouble
+   is that the amount was written as text. Empty when that is not the cause. */
+function amountTextNote(entry, scope) {
+  if (!isRecord(entry) || typeof entry.amount !== "string") return "";
+  const label = isNonEmptyString(entry.name) ? `"${entry.name}"` : "an entry";
+  return `${scope} has ${label} with its amount written as text (${JSON.stringify(entry.amount)}) instead of a number.`;
 }
 function isSignedAmount(value) {
   return value !== null && value !== "" && Number.isFinite(Number(value));
@@ -233,7 +246,8 @@ function validateBillList(list, scope) {
     !isValidStoredDate(b.date) ||
     (b.paidAt !== undefined && !isValidStoredDate(b.paidAt))
   );
-  return bad === undefined ? null : `${scope}'s priority bills contain a malformed entry.`;
+  if (bad === undefined) return null;
+  return amountTextNote(bad, scope) || `${scope}'s priority bills contain a malformed entry.`;
 }
 
 function validateSecondChoiceList(list, scope) {
@@ -247,7 +261,8 @@ function validateSecondChoiceList(list, scope) {
     (item.txId !== undefined && !isNonEmptyString(item.txId)) ||
     !isValidStoredDate(item.date)
   );
-  return bad === undefined ? null : `${scope}'s spending list contains a malformed entry.`;
+  if (bad === undefined) return null;
+  return amountTextNote(bad, scope) || `${scope}'s spending list contains a malformed entry.`;
 }
 
 function validateWalletItems(items, scope) {
@@ -261,7 +276,8 @@ function validateWalletItems(items, scope) {
     (item.fromId !== undefined && !isNonEmptyString(item.fromId)) ||
     !isValidStoredDate(item.date)
   );
-  return bad === undefined ? null : `${scope} contains a malformed item.`;
+  if (bad === undefined) return null;
+  return amountTextNote(bad, scope) || `${scope} contains a malformed item.`;
 }
 
 function validateWalletData(walletData, scope) {

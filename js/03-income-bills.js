@@ -144,7 +144,7 @@ function renderIncome() {
 function startIncomeEdit() {
   homeSummary.classList.remove("hidden");
   incomeInput.classList.remove("hidden");
-  incomeInput.value = data.income ?? "";
+  incomeInput.value = amountFieldText(data.income);
   renderIncomeEditNote();
   incomeInput.focus();
 }
@@ -235,7 +235,7 @@ function editPriorityBill(bill) {
      the empty prompt and an otherwise untouched save would silently
      recategorise the bill. */
   renderCategoryOptions(pbCategory, "priority", bill.category);
-  pbAmount.value = bill.amount;
+  pbAmount.value = amountFieldText(bill.amount);
   pbDue.value = isValidYmd(bill.due) ? bill.due : "";
   pbDue.classList.toggle("is-empty", !pbDue.value);
 

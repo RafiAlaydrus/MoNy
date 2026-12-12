@@ -425,7 +425,7 @@ function buildWalletSection(wallet) {
     <div class="card wallet-card" data-role="card">
       <span data-role="budget-label">${esc(wallet.name)} Balance</span>
       <h2 data-role="balance" data-fig>${esc(cur())} 0</h2>
-      <input type="number" inputmode="decimal" data-role="budget-input" placeholder="Set budget (${esc(cur())})" class="hidden" />
+      <input type="text" inputmode="decimal" autocomplete="off" data-role="budget-input" placeholder="Set budget (${esc(cur())})" class="hidden" />
       <p class="budget-hint hidden" data-role="budget-hint"></p>
       <div class="spend-bar-wrapper hidden" data-role="bar-wrapper">
         <div class="spend-bar-track"><div class="spend-bar-fill" data-role="bar-fill"></div></div>
@@ -434,7 +434,7 @@ function buildWalletSection(wallet) {
     </div>
     <div class="second-form wallet-form">
       <input type="text" data-role="item-name" placeholder="Item name" />
-      <input type="number" inputmode="decimal" data-role="item-amount" placeholder="Amount (${esc(cur())})" />
+      <input type="text" inputmode="decimal" autocomplete="off" data-role="item-amount" placeholder="Amount (${esc(cur())})" />
       <div class="date-field">
         <input type="date" data-role="item-date" class="is-empty" aria-label="Date, optional, defaults to today" />
         <span class="date-placeholder">Date (Optional)</span>
@@ -471,7 +471,7 @@ function buildWalletSection(wallet) {
     budgetInput.classList.remove("hidden");
     budgetInput.classList.remove("input-error");
     budgetHint.classList.add("hidden");
-    budgetInput.value = ensureWalletData(wallet.id).budget ?? "";
+    budgetInput.value = amountFieldText(ensureWalletData(wallet.id).budget);
     budgetInput.focus();
   });
 
@@ -609,7 +609,7 @@ function buildWalletSection(wallet) {
 
     const form = section.querySelector(".wallet-form");
     nameInput.value = item.name;
-    amountInput.value = item.amount;
+    amountInput.value = amountFieldText(item.amount);
     dateInput.value = dateInputValue(item.date);
     dateInput.classList.toggle("is-empty", !dateInput.value);
 

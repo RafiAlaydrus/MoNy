@@ -328,7 +328,7 @@ function editSecondChoice(item) {
   // Keeps the entry's own category selectable even if it was removed since -
   // see the matching comment in editPriorityBill.
   renderCategoryOptions(scCategory, "secondChoice", item.category);
-  scAmount.value = item.amount;
+  scAmount.value = amountFieldText(item.amount);
   scDate.value = dateInputValue(item.date);
   scDate.classList.toggle("is-empty", !scDate.value);
 

@@ -420,34 +420,58 @@ function walletColor(index) {
 // Returns the current currency symbol
 function cur() { return settings.currency; }
 
-// Monetary decisions are made in whole cents. JavaScript stores decimals such
-// as 0.3 - 0.1 as 0.19999999999999998, which must not turn an exact payment
-// into a shortfall or surface as "-0.00".
-function moneyCents(value) {
-  const number = Number(value);
-  if (!Number.isFinite(number)) return 0;
-  const cents = Math.round(number * 100);
-  return cents === 0 ? 0 : cents;
-}
-
+// Monetary decisions are made in whole cents: moneyCents comes from money.js
+// (a global loaded before this script). JavaScript stores decimals such as
+// 0.3 - 0.1 as 0.19999999999999998, which must not turn an exact payment into
+// a shortfall or surface as "-0.00".
 function moneyValue(value) { return moneyCents(value) / 100; }
 
 /* An amount typed into a field, rounded to cents - the only precision the app
    can show. Storing 12.345 while displaying 12.35 let totals drift a cent at
    a time from what was on screen. Empty or unreadable input is NaN, which
    every isValidAmount check rejects. */
-/* A plain number: digits with an optional decimal point. "1e3" is a valid
-   JavaScript number (1000), but nobody means that when typing an amount. */
-const PLAIN_NUMBER_RE = /^-?(\d+\.?\d*|\.\d+)$/;
+/* A plain number: digits with at most one decimal separator. A comma and a
+   dot are the same separator - "12,50" is 12.50 - because many phones offer
+   only one of them on the decimal keypad. "1e3" is a valid JavaScript number
+   (1000), but nobody means that when typing an amount, and "1,234.50" or
+   "1.2.3" are refused rather than guessed at. The fields are type="text"
+   (with inputmode="decimal") so this sees exactly what was typed: a
+   type="number" field hands back "1250" for "12,50". */
+const PLAIN_NUMBER_RE = /^-?(\d+([.,]\d*)?|[.,]\d+)$/;
 
-function inputAmount(el) {
+/* The typed text, read as a number, and how many decimals it had. Decimal
+   places are counted in the text, not with float arithmetic, which refused
+   one valid amount in ten above 134,217,728. Returns null for anything that
+   is not a plain number. A function, not a top-level const, so it can run
+   during start-up. */
+function parseAmountText(el) {
   const raw = String(el?.value ?? "").trim();
-  if (!raw || !PLAIN_NUMBER_RE.test(raw)) return NaN;
-  const n = Number(raw);
-  if (!Number.isFinite(n) || n > MAX_AMOUNT) return NaN;
-  // More than two decimals is rejected, not silently rounded to something else.
-  if (Math.abs(n * 100 - Math.round(n * 100)) > 1e-6) return NaN;
-  return moneyValue(n);
+  if (!raw || !PLAIN_NUMBER_RE.test(raw)) return null;
+  const text = raw.replace(",", ".");
+  const n = Number(text);
+  if (!Number.isFinite(n)) return null;
+  const dot = text.indexOf(".");
+  return { n, decimals: dot === -1 ? 0 : text.length - dot - 1 };
+}
+
+/* An amount typed into a field. Storing 12.345 while displaying 12.35 let
+   totals drift a cent at a time from what was on screen, so more than two
+   decimals is rejected, not silently rounded. Empty or unreadable input is
+   NaN, which every isValidAmount check rejects. */
+function inputAmount(el) {
+  const parsed = parseAmountText(el);
+  if (!parsed || parsed.n > MAX_AMOUNT || parsed.decimals > 2) return NaN;
+  return moneyValue(parsed.n);
+}
+
+/* A stored amount as text for an amount field. Float residue an old version
+   may have stored (33.300000000000004) is dropped, or the field would show it
+   and then refuse it as too many decimals; a real third decimal is kept.
+   Only the field's text is affected; the stored figure is not touched. */
+function amountFieldText(value) {
+  if (value === null || value === undefined || value === "") return "";
+  const n = Number(value);
+  return Number.isFinite(n) ? String(Number(n.toPrecision(15))) : "";
 }
 
 /* Why an amount field was refused, in words. Empty is not a complaint - the
@@ -455,11 +479,12 @@ function inputAmount(el) {
 function amountProblem(el, allowZero = false) {
   const raw = String(el?.value ?? "").trim();
   if (!raw) return "";
-  const n = Number(raw);
-  if (!Number.isFinite(n) || !PLAIN_NUMBER_RE.test(raw)) return "Type the amount as a plain number, like 12.50.";
+  const parsed = parseAmountText(el);
+  if (!parsed) return "Type the amount as a plain number, like 12.50.";
+  const n = parsed.n;
   if (n < 0 || (!allowZero && n === 0)) return allowZero ? "The amount can't be negative." : "The amount must be more than zero.";
   if (n > MAX_AMOUNT) return `The amount is too large. The most MoNy accepts is ${fmt(MAX_AMOUNT)}.`;
-  if (Math.abs(n * 100 - Math.round(n * 100)) > 1e-6) return "Use at most two decimal places.";
+  if (parsed.decimals > 2) return "Use at most two decimal places.";
   if (!allowZero && moneyCents(n) === 0) return "The amount must be at least 0.01.";
   return "";
 }

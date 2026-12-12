@@ -1127,7 +1127,7 @@ function openGoalModal(id) {
   document.getElementById("confirm-goal").textContent = goal ? "Save" : "Create goal";
   document.getElementById("goal-target-label").textContent = `Target amount (${cur()})`;
   document.getElementById("goal-name").value = goal ? goal.name : "";
-  document.getElementById("goal-target").value = goal ? String(goal.target) : "";
+  document.getElementById("goal-target").value = goal ? amountFieldText(goal.target) : "";
   const by = document.getElementById("goal-by");
   by.value = goal && goal.by ? goal.by : "";
   by.min = todayString();
