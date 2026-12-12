@@ -469,6 +469,20 @@ function repairDataShape(d) {
       }
     }
   }
+  /* An entry's `day` (and a paid bill's `paidDay`) is optional: when it is
+     not a real YYYY-MM-DD it is dropped, and the entry falls back to the day
+     of its `date` as it did before the field existed. Valid ones, and entries
+     without one, are not touched. */
+  const dropBadDays = list => (Array.isArray(list) ? list : []).forEach(entry => {
+    if (!isRecord(entry)) return;
+    for (const field of ["day", "paidDay"]) {
+      if (field in entry && !isValidYmd(entry[field])) { delete entry[field]; changed = true; }
+    }
+  });
+  dropBadDays(d.priority);
+  dropBadDays(d.secondChoice);
+  dropBadDays(d.goalMoves);
+  if (isRecord(d.walletData)) Object.values(d.walletData).forEach(wd => { if (isRecord(wd)) dropBadDays(wd.items); });
   if (changed) noteRepair(STORAGE_KEY);
   return d;
 }
@@ -1132,6 +1146,8 @@ function applyRecurringTransactions(target, at = target.cycleStart) {
     const [startY, startM, startD] = at.split("-").map(Number);
     const item = { name: template.name, category: template.category || "Others", amount: Number(template.amount),
       date: new Date(startY, startM - 1, startD, 12).toISOString() };
+    // The calendar day it belongs to, whatever time zone it is later read in.
+    if (isValidYmd(at)) item.day = at;
     if (template.type === "bill") {
       const bill = { ...item, paid: false };
       const day = Number(template.dueDay);

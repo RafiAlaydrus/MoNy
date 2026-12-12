@@ -101,7 +101,7 @@ function activityIndex() {
   const records = [];
   (data.secondChoice || []).forEach(item => records.push({
     name: item.name, category: item.category || "Others", amount: Number(item.amount) || 0,
-    date: item.date, source: "main", sourceLabel: "Main balance",
+    date: item.date, day: entryDay(item), source: "main", sourceLabel: "Main balance",
     /* Money coming back is not income - it cancels earlier spending - so it
        is its own kind rather than green "income". */
     type: isTransferEntry(item) ? "transfer" : isReimbursement(item) ? "returned"
@@ -113,7 +113,7 @@ function activityIndex() {
     const wd = data.walletData && data.walletData[wallet.id];
     (wd && wd.items || []).forEach(item => records.push({
       name: item.name, category: wallet.name, amount: Number(item.amount) || 0,
-      date: item.date, source: wallet.id, sourceLabel: wallet.name,
+      date: item.date, day: entryDay(item), source: wallet.id, sourceLabel: wallet.name,
       /* An "add" is money moved in from the main balance - a transfer, like
          "in"/"out" between wallets. None of them is new income. */
       type: isTransferEntry(item) || item.type === "add" || item.type === "in" || item.type === "out"
@@ -127,30 +127,27 @@ function activityIndex() {
     const name = (goalById(move.goalId) || {}).name || move.goalName || "Savings goal";
     records.push({
       name: move.type === "in" ? `Saved to ${name}` : `Taken from ${name}`, category: name,
-      amount: Number(move.amount) || 0, date: move.date, source: "main", sourceLabel: "Main balance",
+      amount: Number(move.amount) || 0, date: move.date, day: entryDay(move), source: "main", sourceLabel: "Main balance",
       type: "saving", direction: move.type === "in" ? -1 : 1
     });
   });
 
   (data.priority || []).filter(bill => bill.paid).forEach(bill => records.push({
     name: bill.name, category: bill.category || "Bills", amount: Number(bill.amount) || 0,
-    date: bill.paidAt || bill.date, source: "main", sourceLabel: "Main balance", type: "bill", direction: -1
+    date: bill.paidAt || bill.date,
+    day: bill.paidAt ? entryDay({ date: bill.paidAt, day: bill.paidDay }) : entryDay(bill),
+    source: "main", sourceLabel: "Main balance", type: "bill", direction: -1
   }));
-  return records.sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+  return records.sort((a, b) => entrySortKey(b).localeCompare(entrySortKey(a)));
 }
 
-function recentDateLabel(value) {
-  if (!value) return settings.cycleEnabled === false ? "All time" : "This cycle";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return settings.cycleEnabled === false ? "All time" : "This cycle";
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const then = new Date(date);
-  then.setHours(0, 0, 0, 0);
-  const days = Math.round((today - then) / 86400000);
+function recentDateLabel(record) {
+  const day = entryDay(record);
+  if (!day) return settings.cycleEnabled === false ? "All time" : "This cycle";
+  const days = dayIndex(todayString()) - dayIndex(day);
   if (days === 0) return "Today";
   if (days === 1) return "Yesterday";
-  return entryDateLabel(value).text || (settings.cycleEnabled === false ? "All time" : "This cycle");
+  return entryDateLabel(record).text || (settings.cycleEnabled === false ? "All time" : "This cycle");
 }
 
 // Green is for new income only. A transfer only moved between your own
@@ -167,11 +164,10 @@ function activityTypeLabel(type) {
    allowed, but it is listed after everything up to today rather than pinned
    above it for weeks. */
 function recentOrder(records) {
-  const end = new Date();
-  end.setHours(23, 59, 59, 999);
+  const today = todayString();
   const future = record => {
-    const time = new Date(record.date).getTime();
-    return Number.isFinite(time) && time > end.getTime();
+    const day = entryDay(record);
+    return !!day && day > today;
   };
   return [...records.filter(r => !future(r)), ...records.filter(future)];
 }
@@ -195,14 +191,12 @@ function renderRecentActivity() {
   recentActivity.innerHTML = records.map(record => `
     <div class="recent-row">
       <div class="recent-main"><strong>${esc(record.name)}</strong><span>${esc(record.category)} · ${esc(activityTypeLabel(record.type))}</span></div>
-      <div class="recent-side"><strong class="${activityAmountClass(record)}">${record.direction > 0 ? "+" : "−"} ${esc(cur())} ${fmt(record.amount)}</strong><span>${esc(recentDateLabel(record.date))}</span></div>
+      <div class="recent-side"><strong class="${activityAmountClass(record)}">${record.direction > 0 ? "+" : "−"} ${esc(cur())} ${fmt(record.amount)}</strong><span>${esc(recentDateLabel(record))}</span></div>
     </div>`).join("");
 }
 
-function activityDateValue(date) {
-  const d = new Date(date);
-  if (isNaN(d)) return "";
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+function activityDateValue(record) {
+  return entryDay(record);
 }
 
 function renderActivityFinder() {
@@ -249,7 +243,7 @@ function renderActivityFinder() {
   const scope = JSON.stringify([query, activityType.value, activitySource.value, activityCategory.value,
     activityFrom.value, activityTo.value]);
   const filtered = records.filter(record => {
-    const date = activityFrom.value || activityTo.value ? activityDateValue(record.date) : "";
+    const date = activityFrom.value || activityTo.value ? activityDateValue(record) : "";
     return (!query || `${record.name} ${record.category} ${record.sourceLabel}`.toLowerCase().includes(query)) &&
       (activityType.value === "all" || record.type === activityType.value) &&
       (activitySource.value === "all" || record.source === activitySource.value) &&
@@ -274,7 +268,7 @@ function renderActivityFinder() {
       </div>
       <div class="activity-result-amount ${activityAmountClass(record)}">${record.direction > 0 ? "+" : "−"} ${esc(cur())} ${fmt(record.amount)}</div>
       <div class="activity-result-meta">${esc(activityTypeLabel(record.type))}</div>
-      <div class="activity-result-date">${esc(entryDateLabel(record.date).text)}</div>`;
+      <div class="activity-result-date">${esc(entryDateLabel(record).text)}</div>`;
     return result;
   }, 0, scope);
 }
@@ -832,7 +826,7 @@ document.getElementById("unpaid-carry-add").addEventListener("click", () => {
   const found = unpaidCarryCandidates();
   if (!found || data.priorityLocked) return;
   const added = found.missing.map(b => {
-    const bill = { name: b.name, category: b.category, amount: b.amount, paid: false, date: new Date().toISOString() };
+    const bill = { name: b.name, category: b.category, amount: b.amount, paid: false, ...entryStamp(new Date().toISOString()) };
     return Object.assign(bill, carriedDueFields(b, data.cycleStart));
   });
   data.priority.push(...added);
@@ -1223,7 +1217,7 @@ function moveGoalMoney(type) {
   const ok = runMoneyAction(() => {
     const live = goalById(g.id);
     if (!Array.isArray(data.goalMoves)) data.goalMoves = [];
-    data.goalMoves.push({ goalId: live.id, goalName: live.name, type, amount, date: new Date().toISOString() });
+    data.goalMoves.push({ goalId: live.id, goalName: live.name, type, amount, ...entryStamp(new Date().toISOString()) });
     live.saved = (moneyCents(live.saved) + (type === "in" ? moneyCents(amount) : -moneyCents(amount))) / 100;
     if (moneyCents(live.saved) >= moneyCents(live.target)) { if (!live.reachedAt) live.reachedAt = new Date().toISOString(); }
     else delete live.reachedAt;
@@ -1268,7 +1262,7 @@ document.getElementById("goal-delete")?.addEventListener("click", async () => {
     const live = goalById(g.id);
     if (moneyCents(live.saved) > 0) {
       if (!Array.isArray(data.goalMoves)) data.goalMoves = [];
-      data.goalMoves.push({ goalId: live.id, goalName: live.name, type: "out", amount: moneyValue(live.saved), date: new Date().toISOString() });
+      data.goalMoves.push({ goalId: live.id, goalName: live.name, type: "out", amount: moneyValue(live.saved), ...entryStamp(new Date().toISOString()) });
     }
     settings.goals = settings.goals.filter(x => x.id !== live.id);
   });

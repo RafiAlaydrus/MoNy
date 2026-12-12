@@ -516,20 +516,22 @@ function buildEndlessHistoryRow(entry, index) {
   const c = entry.currency || cur();
   const row = document.createElement("div");
   row.className = "history-row";
-  /* A custom period stores plain days ("2026-11-29"), read as local dates; an
-     endless period stores the moment it started and ended. */
+  /* A plain day ("2026-11-29") is read as that local date - a custom period
+     stores both ends that way, and an endless period stores its start that
+     way. new Date("2026-02-01") alone is UTC midnight, which is still 31 Jan
+     west of UTC. A full timestamp (an endless period's end) is a moment. */
   const isPeriod = entry.kind === "period";
-  const asDate = value => isPeriod && isValidYmd(value) ? new Date(value + "T00:00:00") : new Date(value);
+  const asDate = value => isValidYmd(value) ? new Date(value + "T00:00:00") : new Date(value);
   const started = asDate(entry.startedAt).toLocaleDateString("default", { day: "numeric", month: "short", year: "numeric" });
   const ended = asDate(entry.endedAt).toLocaleDateString("default", { day: "numeric", month: "short", year: "numeric" });
   const title = isPeriod ? "Custom period" : "Endless period";
   const counts = `${entry.data.priority.length} bills · ${entry.data.secondChoice.length} transactions · ${Object.values(entry.data.walletData || {}).reduce((n, wd) => n + (wd.items || []).length, 0)} wallet items`;
   row.innerHTML = `<div class="history-row-main" role="button" tabindex="0" aria-expanded="false" aria-label="${title} from ${esc(started)} to ${esc(ended)}"><div><div class="history-month">${title}</div><div class="history-sub">${esc(started)} – ${esc(ended)} · ${esc(c)} ${fmtWhole(s.spent)} spent</div></div><div class="history-right"><strong class="history-remaining">${esc(c)} ${fmtWhole(s.remaining)}</strong></div></div><div class="history-detail hidden"><span class="history-meta">${esc(counts)}</span><span class="history-meta">${esc(c)} ${fmt(s.inWallets, c)} in wallets · ${esc(c)} ${fmt(s.remaining, c)} in main</span><div class="endless-entry-list"></div></div>`;
   const records = [
-    ...entry.data.priority.map(bill => ({ name: bill.name, type: bill.paid ? "Paid bill" : "Unpaid bill", amount: bill.amount, date: bill.date, direction: bill.paid ? -1 : 0 })),
-    ...entry.data.secondChoice.map(item => ({ name: item.name, type: isTransferEntry(item) ? "Transfer" : isReimbursement(item) ? "Money back" : item.type === "add" ? "Money in" : "Expense", amount: item.amount, date: item.date, direction: item.type === "add" ? 1 : -1 })),
-    ...entry.wallets.flatMap(wallet => (entry.data.walletData?.[wallet.id]?.items || []).map(item => ({ name: item.name, type: wallet.name, amount: item.amount, date: item.date, direction: isWalletInflow(item) ? 1 : -1 })))
-  ].sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+    ...entry.data.priority.map(bill => ({ name: bill.name, type: bill.paid ? "Paid bill" : "Unpaid bill", amount: bill.amount, date: bill.date, day: entryDay(bill), direction: bill.paid ? -1 : 0 })),
+    ...entry.data.secondChoice.map(item => ({ name: item.name, type: isTransferEntry(item) ? "Transfer" : isReimbursement(item) ? "Money back" : item.type === "add" ? "Money in" : "Expense", amount: item.amount, date: item.date, day: entryDay(item), direction: item.type === "add" ? 1 : -1 })),
+    ...entry.wallets.flatMap(wallet => (entry.data.walletData?.[wallet.id]?.items || []).map(item => ({ name: item.name, type: wallet.name, amount: item.amount, date: item.date, day: entryDay(item), direction: isWalletInflow(item) ? 1 : -1 })))
+  ].sort((a, b) => entrySortKey(b).localeCompare(entrySortKey(a)));
   const head = row.querySelector(".history-row-main");
   const detail = row.querySelector(".history-detail");
   const open = () => {
@@ -543,8 +545,9 @@ function buildEndlessHistoryRow(entry, index) {
       renderPagedRecords(list, `endless:${index}`, records, record => {
         const item = document.createElement("div");
         item.className = "legend-item";
-        const date = record.date && Number.isFinite(Date.parse(record.date))
-          ? new Date(record.date).toLocaleDateString("default", { day: "numeric", month: "short", year: "numeric" }) : "Undated";
+        const day = entryDay(record);
+        const date = day
+          ? new Date(day + "T00:00:00").toLocaleDateString("default", { day: "numeric", month: "short", year: "numeric" }) : "Undated";
         item.innerHTML = `<div class="legend-left"><span>${esc(record.name)}</span><small class="history-sub">${esc(record.type)} · ${esc(date)}</small></div><span class="legend-amount">${record.direction < 0 ? "−" : record.direction > 0 ? "+" : ""} ${esc(c)} ${fmt(record.amount, c)}</span>`;
         return item;
       });

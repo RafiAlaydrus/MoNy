@@ -87,7 +87,7 @@ function buildSecondChoiceRow(item) {
   row.innerHTML = `
     <td class="cell-name">${esc(item.name)}${mark}</td>
     <td class="cell-meta">${esc(item.category)}</td>
-    ${dateCellHtml(item.date)}
+    ${dateCellHtml(item)}
     <td class="cell-amount ${item.type === "add" ? "amount-in" : "amount-out"}">${item.type === "add" ? "+" : "−"} ${esc(cur())} ${fmt(item.amount)}</td>
   `;
   makeRowDeletable(row, () => deleteSecondChoiceItem(item));
@@ -158,15 +158,24 @@ function isEditable(item) {
    it is unless a different day is picked - re-resolving the same day stamped
    it with the current time, moving it within the day and in Recent. */
 function editedDate(item, picked) {
-  if (!picked || picked === dateInputValue(item.date)) return item.date;
+  if (!picked || picked === dateInputValue(item)) return item.date;
   return resolveDate(picked);
 }
 
-function dateInputValue(iso) {
-  if (!iso) return "";
-  const d = new Date(iso);
-  if (isNaN(d)) return "";
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+/* Writes a picked day onto an edited entry. An unchanged day leaves both
+   `date` and `day` exactly as stored; a new one sets both, `day` being the
+   day picked. */
+function applyEditedDate(item, picked) {
+  const date = editedDate(item, picked);
+  if (date === item.date) return;
+  item.date = date;
+  const day = isoDay(date);
+  if (day) item.day = day; else delete item.day;
+}
+
+// The entry's calendar day for a date input, which needs exactly YYYY-MM-DD.
+function dateInputValue(entry) {
+  return entryDay(entry);
 }
 
 /* Puts a form into edit mode: primary button becomes Save, everything else
@@ -280,7 +289,7 @@ function addSecondChoice(type, newMoney) {
   if (!form) return false;
   const { name, category, amount, fields } = form;
 
-  const entry = { name, category, amount, type, date: resolveDate(scDate.value) };
+  const entry = { name, category, amount, type, ...entryStamp(resolveDate(scDate.value)) };
   if (type === "add") entry.newMoney = newMoney !== false;
   data.secondChoice.push(entry);
   if (!saveData()) { data.secondChoice.pop(); return false; }
@@ -329,7 +338,7 @@ function editSecondChoice(item) {
   // see the matching comment in editPriorityBill.
   renderCategoryOptions(scCategory, "secondChoice", item.category);
   scAmount.value = amountFieldText(item.amount);
-  scDate.value = dateInputValue(item.date);
+  scDate.value = dateInputValue(item);
   scDate.classList.toggle("is-empty", !scDate.value);
 
   const root = document.getElementById("second-choice-form");
@@ -351,7 +360,7 @@ function editSecondChoice(item) {
         item.name = form.name;
         item.category = form.category;
         item.amount = form.amount;
-        item.date = editedDate(item, picked);
+        applyEditedDate(item, picked);
         saveData();
         renderSecondChoice();
         calculateRemaining();

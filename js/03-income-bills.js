@@ -396,9 +396,13 @@ function buildPriorityItem(bill) {
     const commit = () => {
       bill.paid = e.target.checked;
       // When it was paid, which is when it belongs in the activity lists -
-      // `date` is when the bill was added.
-      if (bill.paid) bill.paidAt = new Date().toISOString();
-      else delete bill.paidAt;
+      // `date` is when the bill was added. `paidDay` is the calendar day it
+      // was paid on, kept like an entry's `day` (see entryDay).
+      if (bill.paid) {
+        bill.paidAt = new Date().toISOString();
+        const paidDay = isoDay(bill.paidAt);
+        if (paidDay) bill.paidDay = paidDay; else delete bill.paidDay;
+      } else { delete bill.paidAt; delete bill.paidDay; }
       li.classList.toggle("is-paid", bill.paid);
       // A bill that is now paid is no longer overdue.
       li.querySelector(".bill-meta").innerHTML = billMetaHtml(bill);
@@ -642,7 +646,7 @@ addPriorityBtn.addEventListener("click", () => {
   });
   if (hasError) { notifyAmountProblem(pbAmount); return; }
 
-  const newBill = { name, category, amount, paid: false, date: new Date().toISOString() };
+  const newBill = { name, category, amount, paid: false, ...entryStamp(new Date().toISOString()) };
   setBillDue(newBill, pbDue.value);
   data.priority.push(newBill);
   if (!saveData()) { data.priority.pop(); return; }
@@ -688,7 +692,7 @@ copyLastBtn.addEventListener("click", () => {
       category: b.category,
       amount: b.amount,
       paid: false,
-      date: new Date().toISOString()
+      ...entryStamp(new Date().toISOString())
     };
     // The due DAY carries over, landing on its date in this cycle.
     return Object.assign(bill, carriedDueFields(b, data.cycleStart));
