@@ -348,14 +348,25 @@ function makeKeyboardDeletable(row, onDelete, onEdit) {
 }
 
 function buildPriorityItem(bill) {
+  /* The wrapper is the list's real child, so it carries the list-item role
+     (#priority-list is a <ul>). The <li> inside is only the sliding layer of
+     the swipe, so it gives up its own list-item role - otherwise it would be
+     a list item outside any list. Kept as an <li> because the styling and
+     the date refresh find bill rows by that tag. */
   const wrapper = document.createElement("div");
   wrapper.className = "swipe-wrapper";
+  wrapper.setAttribute("role", "listitem");
 
+  /* Purely visual - the swipe uncovers it. Screen readers delete with the
+     Delete key on the focused row instead, so "Delete" is not read out as
+     part of every bill. */
   const deleteLayer = document.createElement("div");
   deleteLayer.className = "swipe-delete-bg";
+  deleteLayer.setAttribute("aria-hidden", "true");
   deleteLayer.textContent = "Delete";
 
   const li = document.createElement("li");
+  li.setAttribute("role", "none");
   li.classList.toggle("is-paid", !!bill.paid);
   /* Only the round tick marks a bill paid - its label is just the 44px area
      around the circle. Tapping the name or the amount opens the bill for

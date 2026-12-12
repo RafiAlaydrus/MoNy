@@ -379,6 +379,15 @@ const closeModals = async () => { for (let i = 0; i < 4; i++) { await p.keyboard
     results.push(['INFO', 'boot after corrupt: tabs usable=' + await p.isVisible('.tab-bar'), '']);
     const corrupt = await p.evaluate(() => localStorage.getItem('monthly-money-tracker-corrupt') !== null);
     results.push(['INFO', 'corrupt copy preserved=' + corrupt, '']);
+    /* The app reports the corrupt record it set aside with console.error -
+       on purpose, so a support screenshot of the console shows it. That
+       error is caused by this test, so it is listed here rather than counted
+       as a page error. */
+    const expected = /Corrupt storage in monthly-money-tracker - set aside/;
+    for (let i = errs.length - 1; i >= 0; i--) if (expected.test(errs[i])) {
+      results.push(['INFO', 'expected (caused by this test): ' + errs[i].split('\n')[0].slice(0, 160), '']);
+      errs.splice(i, 1);
+    }
   });
   await step('stress: second tab (session lock)', async () => {
     const p2 = await ctx.newPage(); await p2.goto(base); await p2.waitForTimeout(800);
