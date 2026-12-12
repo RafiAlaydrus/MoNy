@@ -213,7 +213,7 @@
               <p id="month-start-note" class="setting-note hidden"></p>
               <div id="carry-over-row" class="setting-row"><span>Carry balance forward</span><label class="toggle"><input type="checkbox" id="carry-over-toggle" /><span class="toggle-slider"></span></label></div>
               <div class="setting-row"><span>Currency</span><select id="currency-select" class="setting-select"><option value="RM">RM</option><option value="$">USD ($)</option><option value="S$">SGD (S$)</option><option value="€">EUR (€)</option><option value="£">GBP (£)</option><option value="¥">JPY (¥)</option><option value="₩">KRW (₩)</option><option value="Rp">IDR (Rp)</option></select></div>
-              <div id="budget-limit-row" class="setting-row"><span>Budget limit</span><input type="number" inputmode="decimal" id="budget-limit-input" class="setting-input" placeholder="Off" /></div>
+              <div id="budget-limit-row" class="setting-row"><span>Budget limit</span><input type="text" inputmode="decimal" autocomplete="off" id="budget-limit-input" class="setting-input" placeholder="Off" /></div>
             </section>
             <section class="settings-group" aria-labelledby="settings-display-title">
               <h4 id="settings-display-title">Display</h4>
@@ -381,8 +381,9 @@
         </section>
 
         <input
-          type="number"
+          type="text"
           inputmode="decimal"
+          autocomplete="off"
           id="total-income-input"
           placeholder="Enter income (RM)"
           class="income-input hidden"
@@ -512,7 +513,7 @@
         <select id="pb-category">
           <option value="" disabled selected>Category</option>
         </select>
-        <input id="pb-amount" type="number" inputmode="decimal" placeholder="Amount (RM)" />
+        <input id="pb-amount" type="text" inputmode="decimal" autocomplete="off" placeholder="Amount (RM)" />
         <!-- Optional. Same overlaid-placeholder field as the Spending date,
              for the same reason: iOS renders an empty date input blank. -->
         <div class="date-field">
@@ -558,7 +559,7 @@
         <select id="sc-category">
           <option value="" disabled selected>Category</option>
         </select>
-        <input id="sc-amount" type="number" inputmode="decimal" placeholder="Amount (RM)" />
+        <input id="sc-amount" type="text" inputmode="decimal" autocomplete="off" placeholder="Amount (RM)" />
         <!-- input[type=date] ignores the placeholder attribute, and iOS
              renders an empty one completely blank with no hint at all. The
              overlaid span is the placeholder; the .is-empty class is toggled
@@ -811,7 +812,7 @@
     <div class="modal-card">
       <h3 id="goal-modal-title">New goal</h3>
       <label class="period-field" for="goal-name"><span>What are you saving for?</span><input type="text" id="goal-name" class="modal-input" maxlength="40" placeholder="e.g. Japan trip" autocomplete="off" /></label>
-      <label class="period-field" for="goal-target"><span id="goal-target-label">Target amount</span><input type="number" inputmode="decimal" id="goal-target" class="modal-input" placeholder="0.00" /></label>
+      <label class="period-field" for="goal-target"><span id="goal-target-label">Target amount</span><input type="text" inputmode="decimal" autocomplete="off" id="goal-target" class="modal-input" placeholder="0.00" /></label>
       <label class="period-field" for="goal-by"><span>Target date (optional)</span><input type="date" id="goal-by" class="modal-input" /></label>
       <p id="goal-modal-hint" class="modal-hint"></p>
       <p id="goal-modal-error" class="modal-error hidden" role="alert"></p>
@@ -833,7 +834,7 @@
         </div>
       </div>
       <p id="goal-sheet-hint" class="modal-hint"></p>
-      <label class="period-field" for="goal-amount"><span>Amount</span><input type="number" inputmode="decimal" id="goal-amount" class="modal-input" placeholder="0.00" /></label>
+      <label class="period-field" for="goal-amount"><span>Amount</span><input type="text" inputmode="decimal" autocomplete="off" id="goal-amount" class="modal-input" placeholder="0.00" /></label>
       <p id="goal-sheet-available" class="modal-hint"></p>
       <p id="goal-sheet-error" class="modal-error hidden" role="alert"></p>
       <div class="goal-money-actions">
@@ -1028,7 +1029,7 @@
         <input id="recurring-name" placeholder="Name" />
         <select id="recurring-type"><option value="bill">Bill</option><option value="expense">Expense</option><option value="income">Income</option></select>
         <select id="recurring-category" aria-label="Category"></select>
-        <input id="recurring-amount" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="Amount" />
+        <input id="recurring-amount" type="text" inputmode="decimal" autocomplete="off" placeholder="Amount" />
         <!-- Bills only: the day of the cycle the bill is due, 1-31. -->
         <input id="recurring-due" class="hidden" type="number" inputmode="numeric" min="1" max="31" step="1" placeholder="Due day, 1-31 (optional)" aria-label="Due day of the month, optional" />
       </div>

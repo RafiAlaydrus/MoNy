@@ -515,6 +515,7 @@
     isReimbursement,
     isValidAmount,
     MAX_AMOUNT,
+    moneyCents,
     carryOverOf,
     carryInOf,
     goalNetOf,
