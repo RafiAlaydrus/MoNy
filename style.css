@@ -2893,8 +2893,11 @@ body.tutorial-active {
 #priority-list li:not(.empty-state-rich) { min-height:58px; padding:8px 0; gap:12px; }
 .bill-row { display:flex; align-items:center; gap:12px; min-width:0; flex:1; cursor:pointer; }
 /* A 44px tap area around the 26px tick, pulled back in with negative margins
-   so the row does not move. */
-.bill-tick { display:grid; place-items:center; flex:0 0 auto; width:44px; height:44px; margin:-9px; cursor:pointer; }
+   so the row does not move. The right margin is 7px less negative than the
+   rest so the name starts 45px from the tick's left edge: the tick's own tap
+   area (.bill-check::before) needs that 44px to the right, since the row's
+   swipe wrapper clips everything to its left. */
+.bill-tick { display:grid; place-items:center; flex:0 0 auto; width:44px; height:44px; margin:-9px -2px -9px -9px; cursor:pointer; }
 .bill-text { display:flex; flex-direction:column; gap:2px; min-width:0; }
 .bill-name { position:relative; align-self:flex-start; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:15px; font-weight:600; color:var(--text-primary); }
 /* The strike-through is a line that grows across the name when the bill is
@@ -2932,6 +2935,14 @@ body.tutorial-active {
 .bill-check:checked { background:var(--surface-action); border-color:var(--surface-action); transform:scale(1.1); }
 .bill-check:checked::after { transform:translateY(-1px) rotate(-45deg) scale(1); }
 .bill-check:active { transform:scale(.9); }
+/* The tick looks 26px but takes taps across a 44px square, so the tap lands
+   on the checkbox itself. The square starts at the tick's left edge and grows
+   to the right, towards the gap before the name, because the swipe wrapper
+   clips (overflow:hidden) anything left of the row - a centred square would
+   lose its left part. Absolutely placed, so it is not a grid item and the
+   tick stays centred. */
+.bill-check { position:relative; }
+.bill-check::before { content:""; position:absolute; left:-1.5px; top:50%; width:46px; height:44px; transform:translateY(-50%); }
 
 /* Paid: the row steps back - dimmed and struck through - so what is still
    owed is what stands out. */
@@ -3264,3 +3275,14 @@ body.scroll-locked {
   font: 600 9px/1 -apple-system, system-ui, sans-serif; text-transform: none; cursor: pointer;
 }
 .cycle-summary .summary-cell .info-dot:active { opacity: .6; }
+/* The label and its "i" sit side by side in a row that does NOT clip, so only
+   the words ellipsize and the "i" (with its tap area below) is never cut off. */
+.cycle-summary .summary-cell .summary-label-row { display: flex; align-items: center; min-width: 0; overflow: visible; }
+.cycle-summary .summary-cell .summary-label-row > span { min-width: 0; }
+.cycle-summary .summary-cell .info-dot { position: relative; flex: 0 0 auto; }
+/* A 44px invisible tap area centred on the 15px "i", so it is easy to hit
+   without looking any bigger. Its neighbours are the label and the figure
+   beneath, neither of which is a control. */
+.cycle-summary .summary-cell .info-dot::before {
+  content: ""; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); border-radius: 50%;
+}

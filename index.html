@@ -203,25 +203,25 @@
             <div class="settings-groups">
             <section class="settings-group" aria-labelledby="settings-budget-title">
               <h4 id="settings-budget-title">Budget &amp; cycle</h4>
-              <div id="tracking-mode-row" class="setting-row"><span>Tracking</span><select id="tracking-mode-select" class="setting-select" aria-label="Tracking"><option value="monthly">Monthly</option><option value="custom">Custom period</option><option value="endless">Endless</option></select></div>
+              <div id="tracking-mode-row" class="setting-row"><span id="tracking-mode-label">Tracking</span><select id="tracking-mode-select" class="setting-select" aria-labelledby="tracking-mode-label"><option value="monthly">Monthly</option><option value="custom">Custom period</option><option value="endless">Endless</option></select></div>
               <p id="tracking-mode-note" class="setting-note"></p>
               <div id="custom-period-row" class="hidden">
                 <p id="custom-period-note" class="setting-note"></p>
                 <button id="edit-period-btn" class="setting-btn-action" type="button">Change period</button>
               </div>
-              <div id="monthly-start-row" class="setting-row"><span>Month starts</span><select id="month-start-select" class="setting-select"></select></div>
+              <div id="monthly-start-row" class="setting-row"><span id="month-start-label">Month starts</span><select id="month-start-select" class="setting-select" aria-labelledby="month-start-label"></select></div>
               <p id="month-start-note" class="setting-note hidden"></p>
-              <div id="carry-over-row" class="setting-row"><span>Carry balance forward</span><label class="toggle"><input type="checkbox" id="carry-over-toggle" /><span class="toggle-slider"></span></label></div>
-              <div class="setting-row"><span>Currency</span><select id="currency-select" class="setting-select"><option value="RM">RM</option><option value="$">USD ($)</option><option value="S$">SGD (S$)</option><option value="€">EUR (€)</option><option value="£">GBP (£)</option><option value="¥">JPY (¥)</option><option value="₩">KRW (₩)</option><option value="Rp">IDR (Rp)</option></select></div>
-              <div id="budget-limit-row" class="setting-row"><span>Budget limit</span><input type="text" inputmode="decimal" autocomplete="off" id="budget-limit-input" class="setting-input" placeholder="Off" /></div>
+              <div id="carry-over-row" class="setting-row"><span id="carry-over-label">Carry balance forward</span><label class="toggle"><input type="checkbox" id="carry-over-toggle" aria-labelledby="carry-over-label" /><span class="toggle-slider"></span></label></div>
+              <div class="setting-row"><span id="currency-label">Currency</span><select id="currency-select" class="setting-select" aria-labelledby="currency-label"><option value="RM">RM</option><option value="$">USD ($)</option><option value="S$">SGD (S$)</option><option value="€">EUR (€)</option><option value="£">GBP (£)</option><option value="¥">JPY (¥)</option><option value="₩">KRW (₩)</option><option value="Rp">IDR (Rp)</option></select></div>
+              <div id="budget-limit-row" class="setting-row"><span id="budget-limit-label">Budget limit</span><input type="text" inputmode="decimal" autocomplete="off" id="budget-limit-input" aria-labelledby="budget-limit-label" class="setting-input" placeholder="Off" /></div>
             </section>
             <section class="settings-group" aria-labelledby="settings-display-title">
               <h4 id="settings-display-title">Display</h4>
-              <div class="setting-row"><span>Show spending chart</span><label class="toggle"><input type="checkbox" id="chart-toggle" /><span class="toggle-slider"></span></label></div>
-              <div class="setting-row"><span>Savings goals</span><label class="toggle"><input type="checkbox" id="goals-toggle" aria-label="Show savings goals" /><span class="toggle-slider"></span></label></div>
+              <div class="setting-row"><span id="chart-toggle-label">Show spending chart</span><label class="toggle"><input type="checkbox" id="chart-toggle" aria-labelledby="chart-toggle-label" /><span class="toggle-slider"></span></label></div>
+              <div class="setting-row"><span id="goals-toggle-label">Savings goals</span><label class="toggle"><input type="checkbox" id="goals-toggle" aria-labelledby="goals-toggle-label" /><span class="toggle-slider"></span></label></div>
               <p id="goals-toggle-note" class="setting-note hidden"></p>
-              <div class="setting-row"><span>Appearance</span><select id="theme-select" class="setting-select"><option value="system">System</option><option value="dark">Dark</option><option value="light">Light</option></select></div>
-              <div class="setting-row"><span>Sort transactions</span><select id="sort-select" class="setting-select"><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select></div>
+              <div class="setting-row"><span id="theme-label">Appearance</span><select id="theme-select" class="setting-select" aria-labelledby="theme-label"><option value="system">System</option><option value="dark">Dark</option><option value="light">Light</option></select></div>
+              <div class="setting-row"><span id="sort-label">Sort transactions</span><select id="sort-select" class="setting-select" aria-labelledby="sort-label"><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select></div>
             </section>
             <section class="settings-group" aria-labelledby="settings-manage-title">
               <h4 id="settings-manage-title">Manage money</h4>
@@ -372,12 +372,16 @@
              markup and showing believable-but-false zero totals while an update
              is waiting. -->
         <section id="cycle-summary" class="cycle-summary hidden" aria-label="Current cycle summary">
-          <button type="button" class="summary-cell summary-income" id="income-card" aria-label="Edit income">
-            <span>Total income</span><strong id="total-income-display">RM 0</strong>
+          <!-- Named from what it shows ("Total income RM 1,000") plus a
+               hidden "edit", so the spoken name starts with the visible text
+               (voice control users say what they see). The "edit" span is
+               hidden, so it adds nothing to the screen. -->
+          <button type="button" class="summary-cell summary-income" id="income-card" aria-labelledby="income-card-label total-income-display income-card-edit">
+            <span id="income-card-label">Total income</span><strong id="total-income-display">RM 0</strong><span id="income-card-edit" class="hidden">edit</span>
           </button>
           <div class="summary-cell"><span>Spent</span><strong id="summary-spent">RM 0.00</strong></div>
           <div class="summary-cell"><span>Bills left</span><strong id="summary-bills">RM 0.00</strong></div>
-          <div class="summary-cell summary-in-mony"><span>In MoNy<button type="button" id="in-mony-info" class="info-dot" aria-label="What is In MoNy?">i</button></span><strong id="summary-in-mony">RM 0.00</strong></div>
+          <div class="summary-cell summary-in-mony"><span class="summary-label-row"><span>In MoNy</span><button type="button" id="in-mony-info" class="info-dot" aria-label="What is In MoNy?">i</button></span><strong id="summary-in-mony">RM 0.00</strong></div>
         </section>
 
         <input
@@ -510,7 +514,7 @@
         <!-- Options are built by renderCategoryOptions() from
              settings.categories, so the list is editable and defined in one
              place. Only the disabled prompt is markup. -->
-        <select id="pb-category">
+        <select id="pb-category" aria-label="Category">
           <option value="" disabled selected>Category</option>
         </select>
         <input id="pb-amount" type="text" inputmode="decimal" autocomplete="off" placeholder="Amount (RM)" />
@@ -529,7 +533,7 @@
              appears. -->
         <div class="actions">
           <button id="add-priority" data-edit="primary" aria-label="Add bill">Add Bill</button>
-          <button id="save-priority" data-edit="hide-while-editing" aria-label="Finish and lock bill setup">Finish bill setup</button>
+          <button id="save-priority" data-edit="hide-while-editing" aria-label="Finish bill setup and lock the bills">Finish bill setup</button>
           <button id="cancel-priority-edit" data-edit="cancel" class="hidden" aria-label="Cancel editing this bill">Cancel</button>
         </div>
         <!-- Only shown when a backup from last month exists, the list is
@@ -556,7 +560,7 @@
       <div class="second-form" id="second-choice-form">
         <input id="sc-name" placeholder="Name" />
         <!-- Built by renderCategoryOptions(), same as the bill categories. -->
-        <select id="sc-category">
+        <select id="sc-category" aria-label="Category">
           <option value="" disabled selected>Category</option>
         </select>
         <input id="sc-amount" type="text" inputmode="decimal" autocomplete="off" placeholder="Amount (RM)" />
@@ -1027,7 +1031,7 @@
       <div id="recurring-list" class="wallets-settings-list"></div>
       <div class="second-form recurring-form">
         <input id="recurring-name" placeholder="Name" />
-        <select id="recurring-type"><option value="bill">Bill</option><option value="expense">Expense</option><option value="income">Income</option></select>
+        <select id="recurring-type" aria-label="Type"><option value="bill">Bill</option><option value="expense">Expense</option><option value="income">Income</option></select>
         <select id="recurring-category" aria-label="Category"></select>
         <input id="recurring-amount" type="text" inputmode="decimal" autocomplete="off" placeholder="Amount" />
         <!-- Bills only: the day of the cycle the bill is due, 1-31. -->

@@ -33,6 +33,7 @@ Each `*.test.js` file can also be run on its own with `node`.
 | `upgrade-from-old-version.test.js` | **Your data survives an update.** Builds data with v1.53.5 through its own screens, opens the same browser profile with the current code, and checks every stored record is identical |
 | `scenario-01` … `scenario-10` | Ten real-life sequences on an emulated iPhone with the clock faked: months away, a blocked rollover, start day 31, transfers with undo, refunds, export/import/restore, an old backup in another currency, storage full mid-rollover, endless mode with debt, and huge amounts and single cents. Each checks exact figures and that stored records are not lost |
 | `update-notification.test.js` | Real service-worker updates: the app picks up a new version idle, mid-entry, on a fresh launch, left open, twice in a row and after being offline, and always shows the "MoNy updated" notice |
+| `accessibility.test.js` | Settings controls named by their labels, real list items in Bills, names that start with the visible text, 44px tap areas for the small "i" and the bill tick, pinch zoom still off |
 | `css-snapshot.js` | Not a test: a tool that proves a stylesheet change alters nothing (see below) |
 
 ## The upgrade test needs git history
